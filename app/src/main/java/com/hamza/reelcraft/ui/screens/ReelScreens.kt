@@ -464,7 +464,7 @@ fun SettingsScreen(viewModel: ReelViewModel, onBack: () -> Unit) {
                         HorizontalDivider(color = Color(0xFF334155))
 
                         // Table Items
-                        probeRes.items.forEach { item ->
+                        probeRes.testedModels.forEach { item ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
