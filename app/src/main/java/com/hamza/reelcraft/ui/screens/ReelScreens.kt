@@ -62,7 +62,8 @@ fun HomeScreen(
     onNavigateCreate: () -> Unit,
     onNavigateSettings: () -> Unit,
     onNavigateThemeTest: () -> Unit,
-    onNavigateExplainerTest: () -> Unit
+    onNavigateExplainerTest: () -> Unit,
+    onNavigateStoryGridTest: () -> Unit
 ) {
     val gradientBrush = Brush.horizontalGradient(ReelGradientPrimary)
 
@@ -152,6 +153,19 @@ fun HomeScreen(
             shape = RoundedCornerShape(12.dp)
         ) {
             Text("💡 Test Explainer Mode POC (Captions & Props)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = onNavigateStoryGridTest,
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Text("🎬 Story Grid Test (6 Generic Stories)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }
 
         Spacer(modifier = Modifier.height(16.dp))

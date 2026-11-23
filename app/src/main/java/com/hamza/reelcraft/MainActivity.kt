@@ -23,6 +23,7 @@ import com.hamza.reelcraft.ui.screens.PreviewScreen
 import com.hamza.reelcraft.ui.screens.SettingsScreen
 import com.hamza.reelcraft.ui.screens.ThemeTestScreen
 import com.hamza.reelcraft.ui.screens.ExplainerTestScreen
+import com.hamza.reelcraft.ui.screens.StoryGridTestScreen
 import com.hamza.reelcraft.ui.theme.ReelCraftTheme
 
 class MainActivity : ComponentActivity() {
@@ -70,7 +71,8 @@ class MainActivity : ComponentActivity() {
                                 onNavigateCreate = { navController.navigate("create") },
                                 onNavigateSettings = { navController.navigate("settings") },
                                 onNavigateThemeTest = { navController.navigate("theme_test") },
-                                onNavigateExplainerTest = { navController.navigate("explainer_test") }
+                                onNavigateExplainerTest = { navController.navigate("explainer_test") },
+                                onNavigateStoryGridTest = { navController.navigate("story_grid_test") }
                             )
                         }
                         composable("theme_test") {
@@ -80,6 +82,11 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("explainer_test") {
                             ExplainerTestScreen(
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable("story_grid_test") {
+                            StoryGridTestScreen(
                                 onBack = { navController.popBackStack() }
                             )
                         }
