@@ -1,6 +1,7 @@
 package com.hamza.reelcraft.render
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -38,10 +39,28 @@ object SceneRenderer {
             }
         }
     }
-    private val grainPaint = Paint().apply { isAntiAlias = false }
 
-    fun render(canvas: Canvas, spec: SceneSpec, timeSec: Float) {
+    private val grainShader: Shader by lazy {
+        BitmapShader(grainBitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+    }
+    private val grainPaint = Paint().apply {
+        shader = grainShader
+        alpha = 10 // alpha 8-12, no top-left dhabba
+        isAntiAlias = false
+    }
+
+    fun render(canvas: Canvas, spec: SceneSpec, timeSec: Float, slideIndex: Int, totalSlides: Int) {
         val sortedLayers = spec.layers.sortedBy { it.parallaxSpeed }
+
+        canvas.save()
+        // Cheap horror flicker effect (brightness drops 10-20% periodically for horror)
+        val query = spec.name.lowercase()
+        if (query.contains("horror") || query.contains("storm") || query.contains("bhoot")) {
+            val flickerCycle = (timeSec * 2f).toInt()
+            if (flickerCycle % 3 == 0) {
+                canvas.drawColor(AndroidColor.argb(25, 0, 0, 0))
+            }
+        }
 
         for (layer in sortedLayers) {
             canvas.save()
@@ -53,7 +72,13 @@ object SceneRenderer {
             canvas.restore()
         }
 
+        // Lightning flash only on twist slide (second to last slide in horror)
+        if ((query.contains("horror") || query.contains("storm")) && slideIndex == totalSlides - 2 && (timeSec * 5f).toInt() % 4 == 0) {
+            canvas.drawColor(AndroidColor.argb(50, 255, 255, 255))
+        }
+
         drawVignetteAndGrain(canvas)
+        canvas.restore()
     }
 
     private fun drawLayer(canvas: Canvas, layer: LayerConfig, timeSec: Float) {
@@ -188,11 +213,11 @@ object SceneRenderer {
             }
             LayerType.RAIN_OR_SNOW -> {
                 val rainPaint = Paint().apply { color = AndroidColor.parseColor("#93C5FD"); strokeWidth = 3f; isAntiAlias = true }
-                val count = layer.param1.toInt().coerceIn(20, 60)
+                val count = layer.param1.toInt().coerceIn(20, 80)
                 for (i in 0 until count) {
                     val rx = (i * 47f) % WIDTH
-                    val ry = ((timeSec * 300f + (i * 31f)) % HEIGHT)
-                    canvas.drawLine(rx, ry, rx - 10f, ry + (40f * layer.intensity), rainPaint)
+                    val ry = ((timeSec * 350f + (i * 31f)) % HEIGHT)
+                    canvas.drawLine(rx, ry, rx - 8f, ry + (45f * layer.intensity), rainPaint)
                 }
             }
             LayerType.CLOUDS -> {
@@ -204,9 +229,9 @@ object SceneRenderer {
             }
             LayerType.FOG -> {
                 val fogPaint = Paint().apply { isAntiAlias = true }
-                val fogGrad = LinearGradient(0f, HEIGHT * 0.5f, 0f, HEIGHT.toFloat(), intArrayOf(AndroidColor.TRANSPARENT, AndroidColor.parseColor("#66334155"), AndroidColor.TRANSPARENT), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+                val fogGrad = LinearGradient(0f, HEIGHT * 0.4f, 0f, HEIGHT.toFloat(), intArrayOf(AndroidColor.TRANSPARENT, AndroidColor.parseColor("#88181818"), AndroidColor.TRANSPARENT), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
                 fogPaint.shader = fogGrad
-                canvas.drawRect(0f, HEIGHT * 0.5f, WIDTH.toFloat(), HEIGHT.toFloat(), fogPaint)
+                canvas.drawRect(0f, HEIGHT * 0.4f, WIDTH.toFloat(), HEIGHT.toFloat(), fogPaint)
             }
             else -> {
                 val c = colors.getOrElse(0) { AndroidColor.parseColor("#111827") }
@@ -221,6 +246,7 @@ object SceneRenderer {
         vignettePaint.shader = vignetteShader
         canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), vignettePaint)
 
-        canvas.drawBitmap(grainBitmap, 0f, 0f, grainPaint)
+        // Tile grain across entire screen smoothly (fixes grain dhabba)
+        canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), grainPaint)
     }
 }

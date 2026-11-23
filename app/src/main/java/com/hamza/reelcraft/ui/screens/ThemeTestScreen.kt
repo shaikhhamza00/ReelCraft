@@ -85,7 +85,7 @@ fun ThemeTestScreen(onBack: () -> Unit) {
 
                 val renderMs = measureTimeMillis {
                     val spec = SceneGenerator.getContextualSpec(topic, "General", topic, seed, 0, 1)
-                    SceneRenderer.render(canvas, spec, 1.5f)
+                    SceneRenderer.render(canvas, spec, 1.5f, 0, 1)
                 }
                 list.add(ThemePreviewItem(topic, seed, bmp, renderMs))
             }

@@ -6,9 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RadialGradient
-import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.Color as AndroidColor
@@ -22,13 +19,11 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.Log
-import com.hamza.reelcraft.model.SlideData
-import com.hamza.reelcraft.model.Theme
 import com.hamza.reelcraft.model.SceneGenerator
 import com.hamza.reelcraft.model.SceneSpec
+import com.hamza.reelcraft.model.SlideData
+import com.hamza.reelcraft.model.Theme
 import java.io.File
-import java.io.FileOutputStream
-import kotlin.math.sin
 import kotlin.random.Random
 
 class VideoRenderer(private val context: Context) {
@@ -41,182 +36,105 @@ class VideoRenderer(private val context: Context) {
         private const val BIT_RATE = 3_000_000
     }
 
-    private val cardPaint = Paint().apply { color = AndroidColor.parseColor("#33000000"); style = Paint.Style.FILL; isAntiAlias = true }
-    private val borderPaint = Paint().apply { style = Paint.Style.STROKE; strokeWidth = 3f; isAntiAlias = true }
-
-    /**
-     * Draw a context-aware animated background and Kinetic Typography animated text onto a 720x1280 Bitmap.
-     */
     fun drawSlideBitmap(slide: SlideData, theme: Theme, slideIndex: Int, totalSlides: Int, animProgress: Float = 0.0f): Bitmap {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        // Ken Burns Slow Zoom & Hook Slide Zoom Punch
-        var currentScale = 1.0f + (0.08f * animProgress)
-        if (slideIndex == 0 && animProgress < 0.3f) {
-            currentScale += (0.3f - animProgress) * 0.15f
+        // Step 2: Short zoom punch / hard cut (6-8 frames)
+        var currentScale = 1.0f + (0.04f * animProgress)
+        if (slideIndex == 0 && animProgress < 0.2f) {
+            currentScale += (0.2f - animProgress) * 0.15f
         }
 
         canvas.save()
 
-        // Hook slide (first slide) subtle shake/glitch effect in first 0.3s (animProgress < 0.1)
-        if (slideIndex == 0 && animProgress < 0.1f) {
-            val shakeX = (Random.nextFloat() - 0.5f) * 8f
-            val shakeY = (Random.nextFloat() - 0.5f) * 8f
+        // Hook slide (first slide) subtle shake + brightness flash in first 0.3s
+        if (slideIndex == 0 && animProgress < 0.3f) {
+            val shakeX = (Random.nextFloat() - 0.5f) * 6f
+            val shakeY = (Random.nextFloat() - 0.5f) * 6f
             canvas.translate(shakeX, shakeY)
         }
 
         canvas.scale(currentScale, currentScale, WIDTH / 2f, HEIGHT / 2f)
 
-        // 1. Draw Context-Aware Background Scene and get spec
-        val spec = drawBackgroundScene(canvas, slide, animProgress, slideIndex, totalSlides)
+        // 1. Draw Background Scene with continuous timeSec
+        val timeSec = (slideIndex * 3.0f) + (animProgress * 3.0f)
+        val spec = drawBackgroundScene(canvas, slide, timeSec, slideIndex, totalSlides)
 
         // Hook slide brightness flash in first 0.3s
         if (slideIndex == 0 && animProgress < 0.3f) {
-            val flashAlpha = ((0.3f - animProgress) / 0.3f * 80f).toInt().coerceIn(0, 80)
+            val flashAlpha = ((0.3f - animProgress) / 0.3f * 70f).toInt().coerceIn(0, 70)
             val flashPaint = Paint().apply { color = AndroidColor.WHITE; alpha = flashAlpha; style = Paint.Style.FILL }
             canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), flashPaint)
         }
 
-        // Colors
-        val textColor = try { AndroidColor.parseColor(theme.textColorHex) } catch (e: Exception) { AndroidColor.WHITE }
-        val accentColor = try { AndroidColor.parseColor(slide.accentColor) } catch (e: Exception) { 
-            try { AndroidColor.parseColor(theme.accentColorHex) } catch (ex: Exception) { AndroidColor.parseColor("#22D3EE") }
-        }
-
         val marginX = 54
         val contentWidth = WIDTH - (2 * marginX)
-        val topBound = HEIGHT * 0.15f // Safe zone: top 15% empty (Rule 6 / Step 3)
-        val bottomBound = HEIGHT * 0.85f // Safe zone: bottom 15% empty
 
-        // 3. Top Retention Progress Bar
-        val progressPaint = Paint().apply {
-            color = accentColor
-            strokeWidth = 8f
-            style = Paint.Style.FILL
-            setShadowLayer(10f, 0f, 0f, accentColor)
-        }
-        val progressWidth = (WIDTH.toFloat() / totalSlides) * (slideIndex + animProgress)
-        canvas.drawRoundRect(40f, 40f, progressWidth.coerceAtLeast(40f), 52f, 6f, 6f, progressPaint)
+        // Step 1: Text-First Layout (No card, bold text at Y 55%-70%, dark gradient scrim behind text)
+        drawTextFirstLayout(canvas, slide, contentWidth, marginX, animProgress, spec)
 
-        // 4. Kinetic Typography Word-by-Word Animation with Adaptive Contrast
-        val animAlpha = (animProgress * 3.0f).coerceIn(0.2f, 1.0f)
-        drawKineticText(canvas, slide, contentWidth, marginX, topBound, bottomBound, textColor, accentColor, animProgress, animAlpha, spec)
-
-        // 5. Footer Watermark
-        val footerPaint = Paint().apply {
-            color = textColor
-            alpha = (180 * animAlpha).toInt()
-            textSize = 26f
-            textAlign = Paint.Align.CENTER
+        // Step 4: Watermark in bottom-right corner (alpha 0.5, no style name)
+        val wmPaint = Paint().apply {
+            color = AndroidColor.WHITE
+            alpha = 128
+            textSize = 24f
+            textAlign = Paint.Align.RIGHT
             isAntiAlias = true
-            setShadowLayer(6f, 0f, 2f, AndroidColor.BLACK)
+            setShadowLayer(4f, 0f, 1f, AndroidColor.BLACK)
         }
-        canvas.drawText("✨ ReelCraft • [${theme.name}]", WIDTH / 2f, bottomBound + 45f, footerPaint)
+        canvas.drawText("ReelCraft", (WIDTH - 40).toFloat(), (HEIGHT - 40).toFloat(), wmPaint)
 
         canvas.restore()
         return bitmap
     }
 
-    private fun drawBackgroundScene(canvas: Canvas, slide: SlideData, progress: Float, slideIndex: Int, totalSlides: Int): SceneSpec {
+    private fun drawBackgroundScene(canvas: Canvas, slide: SlideData, timeSec: Float, slideIndex: Int, totalSlides: Int): SceneSpec {
         val spec = SceneGenerator.getContextualSpec(slide.body, slide.headline, slide.bgScene, slide.seed, slideIndex, totalSlides)
-        SceneRenderer.render(canvas, spec, progress * 3.0f)
+        SceneRenderer.render(canvas, spec, timeSec, slideIndex, totalSlides)
         return spec
     }
 
-    private fun drawKineticText(
+    private fun drawTextFirstLayout(
         canvas: Canvas,
         slide: SlideData,
         contentWidth: Int,
         marginX: Int,
-        topBound: Float,
-        bottomBound: Float,
-        textColor: Int,
-        accentColor: Int,
         progress: Float,
-        animAlpha: Float,
         spec: SceneSpec
     ) {
-        // Adaptive dark overlay behind text based on background palette luminance
-        val avgLuminance = spec.palette.map { c ->
-            (0.299f * AndroidColor.red(c) + 0.587f * AndroidColor.green(c) + 0.114f * AndroidColor.blue(c))
-        }.average().toFloat()
+        val textToDraw = if (slide.voiceText.isNotBlank()) slide.voiceText else slide.body
 
-        val overlayColor = if (avgLuminance > 130f) AndroidColor.parseColor("#99000000") else AndroidColor.parseColor("#55000000")
-        val overlayPaint = Paint().apply {
-            color = overlayColor
+        // Bottom 40% dark gradient scrim behind text for readability on any background
+        val scrimPaint = Paint().apply {
+            shader = LinearGradient(0f, HEIGHT * 0.55f, 0f, HEIGHT.toFloat(), intArrayOf(AndroidColor.TRANSPARENT, AndroidColor.parseColor("#99000000")), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
             style = Paint.Style.FILL
             isAntiAlias = true
         }
-        canvas.drawRoundRect(RectF(marginX.toFloat() - 20f, topBound + 20f, (WIDTH - marginX + 20).toFloat(), bottomBound - 20f), 28f, 28f, overlayPaint)
+        canvas.drawRect(0f, HEIGHT * 0.55f, WIDTH.toFloat(), HEIGHT.toFloat(), scrimPaint)
 
-        // Niche-specific border framing and UI layer styling
-        val query = (slide.body + " " + slide.headline).lowercase()
-        val isHorror = query.contains("horror") || query.contains("dar") || query.contains("bhoot")
-        val isMotivation = query.contains("motivation") || query.contains("kamyabi") || query.contains("rickshaw")
-        val isRiddle = query.contains("riddle") || query.contains("quiz") || query.contains("dhoyo")
-        val isFacts = query.contains("facts") || query.contains("dil") || query.contains("haqiqat")
-        val isShayari = query.contains("shayari") || query.contains("ishq") || query.contains("barish")
-        val isIslamic = query.contains("islamic") || query.contains("hazrat") || query.contains("sabr")
+        // Word-by-word pop-in animation (full alpha from frame 1)
+        val words = textToDraw.split(" ")
+        val visibleWordCount = ((progress * words.size * 1.5f).toInt()).coerceIn(1, words.size)
+        val visibleWords = words.take(visibleWordCount)
+        val partialText = visibleWords.joinToString(" ")
 
-        val borderColor = when {
-            isHorror -> AndroidColor.parseColor("#EF4444")
-            isMotivation -> AndroidColor.parseColor("#F59E0B")
-            isRiddle -> AndroidColor.parseColor("#22D3EE")
-            isFacts -> AndroidColor.parseColor("#38BDF8")
-            isShayari -> AndroidColor.parseColor("#E879F9")
-            isIslamic -> AndroidColor.parseColor("#34D399")
-            else -> accentColor
-        }
-
-        val borderPaint = Paint().apply {
-            color = borderColor
-            style = Paint.Style.STROKE
-            strokeWidth = 3f
-            isAntiAlias = true
-        }
-        canvas.drawRoundRect(RectF(marginX.toFloat() - 20f, topBound + 20f, (WIDTH - marginX + 20).toFloat(), bottomBound - 20f), 28f, 28f, borderPaint)
-
-        // Word-by-word kinetic typography timing calculation (Step 3)
-        val headlineWords = slide.headline.split(" ")
-        val visibleWordCount = ((progress * headlineWords.size * 1.5f).toInt()).coerceIn(1, headlineWords.size)
-        val partialHeadline = headlineWords.take(visibleWordCount).joinToString(" ")
-
-        // Headline Paint with soft glow/shadow
-        val titlePaint = TextPaint().apply {
-            color = textColor
-            alpha = (255 * animAlpha).toInt()
-            textSize = 54f
-            isAntiAlias = true
+        val textPaint = TextPaint().apply {
+            color = AndroidColor.WHITE
+            textSize = 72f // 64-84px bold sans-serif
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            setShadowLayer(16f, 0f, 4f, AndroidColor.BLACK)
-        }
-
-        val titleLayout = StaticLayout.Builder.obtain(partialHeadline, 0, partialHeadline.length, titlePaint, contentWidth - 40)
-            .setAlignment(Layout.Alignment.ALIGN_CENTER)
-            .build()
-
-        canvas.save()
-        canvas.translate((marginX + 20).toFloat(), topBound + 80f)
-        titleLayout.draw(canvas)
-        canvas.restore()
-
-        // Body Text
-        val bodyPaint = TextPaint().apply {
-            color = textColor
-            alpha = (255 * animAlpha).toInt()
-            textSize = 38f
             isAntiAlias = true
-            setShadowLayer(10f, 0f, 2f, AndroidColor.BLACK)
+            setShadowLayer(14f, 0f, 4f, AndroidColor.BLACK)
         }
 
-        val bodyLayout = StaticLayout.Builder.obtain(slide.body, 0, slide.body.length, bodyPaint, contentWidth - 40)
+        val layout = StaticLayout.Builder.obtain(partialText, 0, partialText.length, textPaint, contentWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .build()
 
         canvas.save()
-        canvas.translate((marginX + 20).toFloat(), topBound + 350f)
-        bodyLayout.draw(canvas)
+        val textY = HEIGHT * 0.58f // Y 55%-70%
+        canvas.translate(marginX.toFloat(), textY)
+        layout.draw(canvas)
         canvas.restore()
     }
 
@@ -333,7 +251,7 @@ class VideoRenderer(private val context: Context) {
 
             return outputFile
         } catch (e: Exception) {
-            Log.e(TAG, "Error rendering kinetic typography video", e)
+            Log.e(TAG, "Error rendering video", e)
             return null
         } finally {
             try {
@@ -350,7 +268,7 @@ class VideoRenderer(private val context: Context) {
 
     private fun saveVideoToMediaStore(videoFile: File): Boolean {
         val values = ContentValues().apply {
-            put(MediaStore.Video.Media.DISPLAY_NAME, "ReelCraft_Kinetic_${System.currentTimeMillis()}.mp4")
+            put(MediaStore.Video.Media.DISPLAY_NAME, "ReelCraft_Pro_${System.currentTimeMillis()}.mp4")
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
             put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/ReelCraft")
         }
