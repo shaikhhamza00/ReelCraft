@@ -21,6 +21,7 @@ import com.hamza.reelcraft.render.VideoRenderer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.graphics.Bitmap
 import java.io.File
 
 class ReelViewModel(application: Application) : AndroidViewModel(application) {
@@ -41,6 +42,8 @@ class ReelViewModel(application: Application) : AndroidViewModel(application) {
     var isGenerating by mutableStateOf(false)
     var exportStatus by mutableStateOf("Ready")
     var exportedVideoFile by mutableStateOf<File?>(null)
+    var mascotBitmap by mutableStateOf<Bitmap?>(null)
+    var mascotName by mutableStateOf("Hero")
 
     // Gemini failures tracking & test states
     var geminiConsecutiveFailures by mutableStateOf(0)
@@ -215,7 +218,7 @@ class ReelViewModel(application: Application) : AndroidViewModel(application) {
 
             val renderer = VideoRenderer(context)
             val theme = Theme.fromName(selectedThemeName)
-            val file = renderer.renderProjectToMp4(updatedSlides, theme)
+            val file = renderer.renderProjectToMp4(updatedSlides, theme, mascotBitmap = mascotBitmap)
             
             audioPipeline.shutdown()
             val totalTime = System.currentTimeMillis() - startTime

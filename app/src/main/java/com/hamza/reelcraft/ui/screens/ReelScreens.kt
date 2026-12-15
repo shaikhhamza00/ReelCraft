@@ -48,10 +48,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.asImageBitmap
+import com.hamza.reelcraft.util.CharacterSegmenter
+import com.hamza.reelcraft.util.MascotPresets
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.hamza.reelcraft.util.CharacterSegmenter
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.hamza.reelcraft.ui.components.*
 import com.hamza.reelcraft.ui.theme.*
@@ -674,25 +675,29 @@ fun CreateScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // Step 1: Add Character (Optional)
+            // Step 1: Add Character (Optional) - Presets + Custom Import
             SectionHeader(title = "Add Character (Optional)")
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Preset mascots select karein ya apni photo import karein. (Photo sirf aap ke phone par rehti hai)",
+                style = MaterialTheme.typography.bodySmall,
+                color = ReelTextSecondary
+            )
             Spacer(modifier = Modifier.height(8.dp))
 
             val context = LocalContext.current
             val coroutineScope = rememberCoroutineScope()
-            var mascotName by remember { mutableStateOf("Hero") }
-            var mascotBitmap by remember { mutableStateOf<Bitmap?>(null) }
             var isSegmenting by remember { mutableStateOf(false) }
 
             val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
                 if (uri != null) {
                     isSegmenting = true
                     coroutineScope.launch(Dispatchers.IO) {
-                        val file = CharacterSegmenter.segmentAndSaveCharacter(context, uri, mascotName)
+                        val file = CharacterSegmenter.segmentAndSaveCharacter(context, uri, viewModel.mascotName)
                         if (file != null && file.exists()) {
                             val bmp = BitmapFactory.decodeFile(file.absolutePath)
                             withContext(Dispatchers.Main) {
-                                mascotBitmap = bmp
+                                viewModel.mascotBitmap = bmp
                                 isSegmenting = false
                             }
                         } else {
@@ -704,73 +709,79 @@ fun CreateScreen(
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = ReelSurfaceVariant,
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Mascot Character",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = ReelTextPrimary,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Photo sirf aap ke phone par rehti hai",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ReelTextSecondary
-                            )
-                        }
+                Button(
+                    onClick = {
+                        viewModel.mascotName = "RoboCat"
+                        viewModel.mascotBitmap = MascotPresets.createRoboCatBitmap()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = if (viewModel.mascotName == "RoboCat" && viewModel.mascotBitmap != null) ReelPrimaryPink else ReelSurfaceVariant),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("🐱 RoboCat", fontSize = 12.sp)
+                }
 
-                        if (mascotBitmap != null) {
-                            TextButton(onClick = { mascotBitmap = null }) {
-                                Text("Remove", color = Color(0xFFEF4444), fontWeight = FontWeight.Bold)
-                            }
-                        } else {
-                            Button(
-                                onClick = { launcher.launch("image/*") },
-                                colors = ButtonDefaults.buttonColors(containerColor = ReelPrimaryViolet)
-                            ) {
-                                if (isSegmenting) {
-                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White)
-                                } else {
-                                    Text("Pick Photo")
-                                }
-                            }
-                        }
+                Button(
+                    onClick = {
+                        viewModel.mascotName = "CyberPigeon"
+                        viewModel.mascotBitmap = MascotPresets.createCyberPigeonBitmap()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = if (viewModel.mascotName == "CyberPigeon" && viewModel.mascotBitmap != null) ReelPrimaryPink else ReelSurfaceVariant),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("🕊️ Pigeon", fontSize = 12.sp)
+                }
+
+                Button(
+                    onClick = { launcher.launch("image/*") },
+                    colors = ButtonDefaults.buttonColors(containerColor = ReelPrimaryViolet),
+                    modifier = Modifier.weight(1.2f)
+                ) {
+                    if (isSegmenting) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White)
+                    } else {
+                        Text("📁 Import", fontSize = 12.sp)
                     }
+                }
+            }
 
-                    if (mascotBitmap != null) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            androidx.compose.foundation.Image(
-                                bitmap = mascotBitmap!!.asImageBitmap(),
-                                contentDescription = "Mascot",
-                                modifier = Modifier
-                                    .size(60.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.DarkGray)
+            if (viewModel.mascotBitmap != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = ReelSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        androidx.compose.foundation.Image(
+                            bitmap = viewModel.mascotBitmap!!.asImageBitmap(),
+                            contentDescription = "Selected Mascot",
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.DarkGray)
+                        )
+                        OutlinedTextField(
+                            value = viewModel.mascotName,
+                            onValueChange = { viewModel.mascotName = it },
+                            label = { Text("Character Name") },
+                            modifier = Modifier.weight(1f),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = ReelPrimaryViolet,
+                                unfocusedBorderColor = ReelSurfaceVariant,
+                                focusedTextColor = ReelTextPrimary,
+                                unfocusedTextColor = ReelTextPrimary
                             )
-                            OutlinedTextField(
-                                value = mascotName,
-                                onValueChange = { mascotName = it },
-                                label = { Text("Character Name") },
-                                modifier = Modifier.weight(1f),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = ReelPrimaryViolet,
-                                    unfocusedBorderColor = ReelSurfaceVariant,
-                                    focusedTextColor = ReelTextPrimary,
-                                    unfocusedTextColor = ReelTextPrimary
-                                )
-                            )
+                        )
+                        TextButton(onClick = { viewModel.mascotBitmap = null }) {
+                            Text("Clear", color = Color(0xFFEF4444), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
