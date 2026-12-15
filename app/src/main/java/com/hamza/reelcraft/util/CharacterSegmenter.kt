@@ -8,6 +8,7 @@ import android.net.Uri
 import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
+import java.util.LinkedList
 
 object CharacterSegmenter {
     private const val TAG = "CharacterSegmenter"
@@ -43,31 +44,64 @@ object CharacterSegmenter {
     }
 
     fun processBitmap(bmp: Bitmap): Bitmap {
-        val transparentBmp = removeGreenBackground(bmp)
+        val transparentBmp = removeGreenBackgroundFloodFill(bmp)
         return applyStickerOutlineAndShadow(transparentBmp)
     }
 
-    private fun removeGreenBackground(bmp: Bitmap): Bitmap {
+    private fun removeGreenBackgroundFloodFill(bmp: Bitmap): Bitmap {
         val width = bmp.width
         val height = bmp.height
         val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
 
         for (y in 0 until height) {
             for (x in 0 until width) {
-                val pixel = bmp.getPixel(x, y)
-                val red = android.graphics.Color.red(pixel)
-                val green = android.graphics.Color.green(pixel)
-                val blue = android.graphics.Color.blue(pixel)
+                output.setPixel(x, y, bmp.getPixel(x, y))
+            }
+        }
 
-                // Chroma Key: Check if pixel is green screen (Green channel dominant)
-                val isGreen = green > 80 && green > (red * 1.25) && green > (blue * 1.25)
-                if (isGreen) {
+        val cornerColor = bmp.getPixel(0, 0)
+        val cRed = android.graphics.Color.red(cornerColor)
+        val cGreen = android.graphics.Color.green(cornerColor)
+        val cBlue = android.graphics.Color.blue(cornerColor)
+
+        val visited = Array(height) { BooleanArray(width) }
+        val queue = LinkedList<Pair<Int, Int>>()
+
+        fun addIfBg(x: Int, y: Int) {
+            if (x in 0 until width && y in 0 until height && !visited[y][x]) {
+                visited[y][x] = true
+                val px = output.getPixel(x, y)
+                val pr = android.graphics.Color.red(px)
+                val pg = android.graphics.Color.green(px)
+                val pb = android.graphics.Color.blue(px)
+
+                val diff = Math.abs(pr - cRed) + Math.abs(pg - cGreen) + Math.abs(pb - cBlue)
+                val isGreenDominant = pg > 60 && pg > pr * 1.1f && pg > pb * 1.1f
+
+                if (diff < 100 || isGreenDominant) {
                     output.setPixel(x, y, android.graphics.Color.TRANSPARENT)
-                } else {
-                    output.setPixel(x, y, pixel)
+                    queue.add(x to y)
                 }
             }
         }
+
+        for (x in 0 until width) {
+            addIfBg(x, 0)
+            addIfBg(x, height - 1)
+        }
+        for (y in 0 until height) {
+            addIfBg(0, y)
+            addIfBg(width - 1, y)
+        }
+
+        while (queue.isNotEmpty()) {
+            val (cx, cy) = queue.poll()!!
+            addIfBg(cx + 1, cy)
+            addIfBg(cx - 1, cy)
+            addIfBg(cx, cy + 1)
+            addIfBg(cx, cy - 1)
+        }
+
         return output
     }
 
