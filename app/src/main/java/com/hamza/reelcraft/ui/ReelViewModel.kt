@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import java.io.File
 
 class ReelViewModel(application: Application) : AndroidViewModel(application) {
@@ -190,10 +191,22 @@ class ReelViewModel(application: Application) : AndroidViewModel(application) {
             val audioPreparedSlides = audioPipeline.prepareAudioForSlides(slides, selectedLanguage)
             val updatedSlides = audioPreparedSlides.map { it.first }
 
+            val effectiveMascot = mascotBitmap ?: try {
+                val isStream = context.assets.open("mascot/robocat/idle.png")
+                BitmapFactory.decodeStream(isStream)
+            } catch (_: Exception) {
+                try {
+                    val isStream2 = context.assets.open("mascot/pigeon/idle.jpeg")
+                    BitmapFactory.decodeStream(isStream2)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
             val renderer = VideoRenderer(context)
             val map = mutableMapOf<String, File?>()
             for (theme in Theme.allThemes) {
-                val file = renderer.renderProjectToMp4(updatedSlides, theme, "preview_${theme.name.lowercase()}_${System.currentTimeMillis()}.mp4")
+                val file = renderer.renderProjectToMp4(updatedSlides, theme, "preview_${theme.name.lowercase()}_${System.currentTimeMillis()}.mp4", mascotBitmap = effectiveMascot)
                 map[theme.name] = file
             }
             audioPipeline.shutdown()
@@ -216,9 +229,21 @@ class ReelViewModel(application: Application) : AndroidViewModel(application) {
             val audioPreparedSlides = audioPipeline.prepareAudioForSlides(slides, selectedLanguage)
             val updatedSlides = audioPreparedSlides.map { it.first }
 
+            val effectiveMascot = mascotBitmap ?: try {
+                val isStream = context.assets.open("mascot/robocat/idle.png")
+                BitmapFactory.decodeStream(isStream)
+            } catch (_: Exception) {
+                try {
+                    val isStream2 = context.assets.open("mascot/pigeon/idle.jpeg")
+                    BitmapFactory.decodeStream(isStream2)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
             val renderer = VideoRenderer(context)
             val theme = Theme.fromName(selectedThemeName)
-            val file = renderer.renderProjectToMp4(updatedSlides, theme, mascotBitmap = mascotBitmap)
+            val file = renderer.renderProjectToMp4(updatedSlides, theme, mascotBitmap = effectiveMascot)
             
             audioPipeline.shutdown()
             val totalTime = System.currentTimeMillis() - startTime

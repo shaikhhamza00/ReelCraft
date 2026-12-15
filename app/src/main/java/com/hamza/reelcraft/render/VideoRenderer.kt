@@ -61,7 +61,7 @@ class VideoRenderer(private val context: Context) {
         val timeSec = (slideIndex * 3.0f) + (animProgress * 3.0f)
         val spec = drawBackgroundScene(canvas, slide, timeSec, slideIndex, totalSlides)
 
-        // 2. Draw Animated Prop (Cleanly positioned in upper half)
+        // 2. Draw Animated Prop (Only if relevant keyword matches, avoiding random bar graphs)
         val bodyLower = slide.body.lowercase()
         val propType = when {
             bodyLower.contains("time") || bodyLower.contains("baje") || bodyLower.contains("ghanta") -> "CLOCK"
@@ -69,13 +69,16 @@ class VideoRenderer(private val context: Context) {
             bodyLower.contains("phone") || bodyLower.contains("screen") -> "DIGITAL_PHONE"
             bodyLower.contains("map") || bodyLower.contains("dunya") || bodyLower.contains("island") -> "MAP_SLICES"
             bodyLower.contains("log") || bodyLower.contains("percent") -> "COUNTER_NUMBER"
-            else -> "BAR_COMPARISON"
+            bodyLower.contains("piano") || bodyLower.contains("haveli") || bodyLower.contains("darwaza") -> "CLOCK"
+            else -> "NONE"
         }
 
-        canvas.save()
-        canvas.translate(0f, -140f)
-        ExplainerRenderer.renderExplainerScene(canvas, "", emptyList(), propType, animProgress, animProgress)
-        canvas.restore()
+        if (propType != "NONE") {
+            canvas.save()
+            canvas.translate(0f, -140f)
+            ExplainerRenderer.renderExplainerScene(canvas, "", emptyList(), propType, animProgress, animProgress)
+            canvas.restore()
+        }
 
         // 3. Draw Mascot Character Cutout cleanly on the right side if available
         if (mascotBitmap != null) {
