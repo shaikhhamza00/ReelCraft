@@ -40,6 +40,7 @@ class VideoRenderer(private val context: Context) {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
+        // Cinematic smooth zoom & zoom-punch
         var currentScale = 1.0f + (0.04f * animProgress)
         if (slideIndex == 0 && animProgress < 0.2f) {
             currentScale += (0.2f - animProgress) * 0.15f
@@ -47,6 +48,7 @@ class VideoRenderer(private val context: Context) {
 
         canvas.save()
 
+        // Hook slide subtle shake + brightness flash
         if (slideIndex == 0 && animProgress < 0.3f) {
             val shakeX = (Random.nextFloat() - 0.5f) * 6f
             val shakeY = (Random.nextFloat() - 0.5f) * 6f
@@ -59,7 +61,7 @@ class VideoRenderer(private val context: Context) {
         val timeSec = (slideIndex * 3.0f) + (animProgress * 3.0f)
         val spec = drawBackgroundScene(canvas, slide, timeSec, slideIndex, totalSlides)
 
-        // 2. Draw Animated Prop (Explainer Mode prop integration)
+        // 2. Draw Animated Prop (Cleanly positioned in upper half)
         val bodyLower = slide.body.lowercase()
         val propType = when {
             bodyLower.contains("time") || bodyLower.contains("baje") || bodyLower.contains("ghanta") -> "CLOCK"
@@ -71,11 +73,11 @@ class VideoRenderer(private val context: Context) {
         }
 
         canvas.save()
-        canvas.translate(0f, -120f)
+        canvas.translate(0f, -140f)
         ExplainerRenderer.renderExplainerScene(canvas, "", emptyList(), propType, animProgress, animProgress)
         canvas.restore()
 
-        // 3. Draw Mascot Character Cutout if available
+        // 3. Draw Mascot Character Cutout cleanly on the right side if available
         if (mascotBitmap != null) {
             val pose = when (slideIndex % 4) {
                 0 -> "IDLE"
@@ -83,7 +85,7 @@ class VideoRenderer(private val context: Context) {
                 2 -> "HAPPY"
                 else -> "SURPRISED"
             }
-            CharacterRenderer.drawCharacter(canvas, mascotBitmap, pose, WIDTH * 0.25f, HEIGHT * 0.42f, timeSec, if (slideIndex == 0) "!" else null)
+            CharacterRenderer.drawCharacter(canvas, mascotBitmap, pose, WIDTH * 0.78f, HEIGHT * 0.32f, timeSec, if (slideIndex == 0) "!" else null)
         }
 
         // Hook slide brightness flash in first 0.3s
@@ -96,10 +98,10 @@ class VideoRenderer(private val context: Context) {
         val marginX = 54
         val contentWidth = WIDTH - (2 * marginX)
 
-        // 4. Text-First Layout (Captions)
+        // 4. Professional Text-First Layout (Captions at lower third with dark gradient scrim)
         drawTextFirstLayout(canvas, slide, contentWidth, marginX, animProgress)
 
-        // 5. Watermark in bottom-right corner
+        // 5. Clean Watermark in bottom-right corner
         val wmPaint = Paint().apply {
             color = AndroidColor.WHITE
             alpha = 128
@@ -129,15 +131,14 @@ class VideoRenderer(private val context: Context) {
     ) {
         val textToDraw = if (slide.voiceText.isNotBlank()) slide.voiceText else slide.body
 
-        // Bottom 40% dark gradient scrim behind text for readability on any background
+        // Bottom gradient scrim behind text for flawless readability
         val scrimPaint = Paint().apply {
-            shader = LinearGradient(0f, HEIGHT * 0.55f, 0f, HEIGHT.toFloat(), intArrayOf(AndroidColor.TRANSPARENT, AndroidColor.parseColor("#99000000")), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+            shader = LinearGradient(0f, HEIGHT * 0.60f, 0f, HEIGHT.toFloat(), intArrayOf(AndroidColor.TRANSPARENT, AndroidColor.parseColor("#CC000000")), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
             style = Paint.Style.FILL
             isAntiAlias = true
         }
-        canvas.drawRect(0f, HEIGHT * 0.55f, WIDTH.toFloat(), HEIGHT.toFloat(), scrimPaint)
+        canvas.drawRect(0f, HEIGHT * 0.60f, WIDTH.toFloat(), HEIGHT.toFloat(), scrimPaint)
 
-        // Word-by-word pop-in animation (full alpha from frame 1)
         val words = textToDraw.split(" ")
         val visibleWordCount = ((progress * words.size * 1.5f).toInt()).coerceIn(1, words.size)
         val visibleWords = words.take(visibleWordCount)
@@ -145,10 +146,10 @@ class VideoRenderer(private val context: Context) {
 
         val textPaint = TextPaint().apply {
             color = AndroidColor.WHITE
-            textSize = 72f // 64-84px bold sans-serif
+            textSize = 68f // Large bold sans-serif
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
-            setShadowLayer(14f, 0f, 4f, AndroidColor.BLACK)
+            setShadowLayer(16f, 0f, 4f, AndroidColor.BLACK)
         }
 
         val layout = StaticLayout.Builder.obtain(partialText, 0, partialText.length, textPaint, contentWidth)
@@ -156,7 +157,7 @@ class VideoRenderer(private val context: Context) {
             .build()
 
         canvas.save()
-        val textY = HEIGHT * 0.58f // Y 55%-70%
+        val textY = HEIGHT * 0.65f // Lower third position for professional look
         canvas.translate(marginX.toFloat(), textY)
         layout.draw(canvas)
         canvas.restore()
