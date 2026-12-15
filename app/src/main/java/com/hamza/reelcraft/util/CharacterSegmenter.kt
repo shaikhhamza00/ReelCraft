@@ -6,10 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.net.Uri
 import android.util.Log
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions
-import com.google.mlkit.vision.segmentation.Segmentation
-import kotlinx.coroutines.tasks.await
 import java.io.File
 import java.io.FileOutputStream
 
@@ -32,29 +28,11 @@ object CharacterSegmenter {
                 originalBitmap
             }
 
-            val options = SelfieSegmenterOptions.Builder().build()
-            val segmenter = Segmentation.getClient(options)
-            val inputImage = InputImage.fromBitmap(bmp, 0)
-            
-            val mask = segmenter.process(inputImage).await()
-            val buffer = mask.buffer
-            val width = bmp.width
-            val height = bmp.height
-            val outputBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            // Remove green screen / chroma key background automatically
+            val transparentBmp = removeGreenBackground(bmp)
 
-            buffer.rewind()
-            for (y in 0 until height) {
-                for (x in 0 until width) {
-                    val confidence = buffer.float
-                    if (confidence > 0.5f) {
-                        outputBitmap.setPixel(x, y, bmp.getPixel(x, y))
-                    } else {
-                        outputBitmap.setPixel(x, y, android.graphics.Color.TRANSPARENT)
-                    }
-                }
-            }
-
-            val outlinedBitmap = applyStickerOutlineAndShadow(outputBitmap)
+            // Apply 6px white sticker outline + soft shadow
+            val outlinedBitmap = applyStickerOutlineAndShadow(transparentBmp)
 
             val file = File(context.filesDir, "mascot_${charName.ifBlank { "hero" }}.png")
             FileOutputStream(file).use { out ->
@@ -63,9 +41,33 @@ object CharacterSegmenter {
 
             file
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to segment character", e)
+            Log.e(TAG, "Failed to process character image", e)
             null
         }
+    }
+
+    private fun removeGreenBackground(bmp: Bitmap): Bitmap {
+        val width = bmp.width
+        val height = bmp.height
+        val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val pixel = bmp.getPixel(x, y)
+                val red = android.graphics.Color.red(pixel)
+                val green = android.graphics.Color.green(pixel)
+                val blue = android.graphics.Color.blue(pixel)
+
+                // Chroma Key: Check if pixel is green screen (Green channel dominant)
+                val isGreen = green > 80 && green > (red * 1.25) && green > (blue * 1.25)
+                if (isGreen) {
+                    output.setPixel(x, y, android.graphics.Color.TRANSPARENT)
+                } else {
+                    output.setPixel(x, y, pixel)
+                }
+            }
+        }
+        return output
     }
 
     private fun applyStickerOutlineAndShadow(src: Bitmap): Bitmap {
