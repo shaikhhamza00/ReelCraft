@@ -24,42 +24,19 @@ object CharacterRenderer {
 
         canvas.save()
         
-        val bob = sin(timeSec * 4f) * 8f
-        var scale = 1.0f
-        var rotation = 0f
+        val bob = sin(timeSec * 4f) * 6f
+        canvas.translate(0f, bob)
 
-        when (pose.uppercase()) {
-            "WALK" -> {
-                rotation = sin(timeSec * 8f) * 5f
-            }
-            "RUN" -> {
-                rotation = sin(timeSec * 12f) * 10f
-                scale = 1.05f
-            }
-            "SCARED" -> {
-                val shake = (sin(timeSec.toDouble() * 30.0) * 4.0).toFloat()
-                canvas.translate(shake, 0f)
-            }
-            "SURPRISED", "HAPPY" -> {
-                scale = 1.15f + (sin(timeSec * 6f) * 0.05f)
-            }
-            "POINT" -> {
-                rotation = 10f
-            }
-            else -> { // IDLE
-                canvas.translate(0f, bob)
-            }
-        }
+        // Draw full image as-is (size 240x240px)
+        val size = 240f
+        val bmpX = posX - (size / 2f)
+        val bmpY = posY - (size / 2f)
 
-        canvas.scale(scale, scale, posX, posY)
-        canvas.rotate(rotation, posX, posY)
-
-        val bmpX = posX - (bitmap.width / 2f)
-        val bmpY = posY - (bitmap.height / 2f)
-        canvas.drawBitmap(bitmap, bmpX, bmpY, paint)
+        val scaled = Bitmap.createScaledBitmap(bitmap, size.toInt(), size.toInt(), true)
+        canvas.drawBitmap(scaled, bmpX, bmpY, paint)
 
         if (!reaction.isNullOrBlank()) {
-            drawReactionBubble(canvas, posX + 60f, bmpY - 30f, reaction)
+            drawReactionBubble(canvas, posX + (size / 2f), bmpY - 20f, reaction)
         }
 
         canvas.restore()
