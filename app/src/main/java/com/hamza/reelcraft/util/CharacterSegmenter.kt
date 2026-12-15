@@ -28,15 +28,11 @@ object CharacterSegmenter {
                 originalBitmap
             }
 
-            // Remove green screen / chroma key background automatically
-            val transparentBmp = removeGreenBackground(bmp)
-
-            // Apply 6px white sticker outline + soft shadow
-            val outlinedBitmap = applyStickerOutlineAndShadow(transparentBmp)
+            val processed = processBitmap(bmp)
 
             val file = File(context.filesDir, "mascot_${charName.ifBlank { "hero" }}.png")
             FileOutputStream(file).use { out ->
-                outlinedBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                processed.compress(Bitmap.CompressFormat.PNG, 100, out)
             }
 
             file
@@ -44,6 +40,11 @@ object CharacterSegmenter {
             Log.e(TAG, "Failed to process character image", e)
             null
         }
+    }
+
+    fun processBitmap(bmp: Bitmap): Bitmap {
+        val transparentBmp = removeGreenBackground(bmp)
+        return applyStickerOutlineAndShadow(transparentBmp)
     }
 
     private fun removeGreenBackground(bmp: Bitmap): Bitmap {

@@ -193,11 +193,15 @@ class ReelViewModel(application: Application) : AndroidViewModel(application) {
 
             val effectiveMascot = mascotBitmap ?: try {
                 val isStream = context.assets.open("mascot/robocat/idle.png")
-                BitmapFactory.decodeStream(isStream)
+                val raw = BitmapFactory.decodeStream(isStream)
+                isStream.close()
+                com.hamza.reelcraft.util.CharacterSegmenter.processBitmap(raw)
             } catch (_: Exception) {
                 try {
                     val isStream2 = context.assets.open("mascot/pigeon/idle.jpeg")
-                    BitmapFactory.decodeStream(isStream2)
+                    val raw2 = BitmapFactory.decodeStream(isStream2)
+                    isStream2.close()
+                    com.hamza.reelcraft.util.CharacterSegmenter.processBitmap(raw2)
                 } catch (_: Exception) {
                     null
                 }
@@ -231,11 +235,15 @@ class ReelViewModel(application: Application) : AndroidViewModel(application) {
 
             val effectiveMascot = mascotBitmap ?: try {
                 val isStream = context.assets.open("mascot/robocat/idle.png")
-                BitmapFactory.decodeStream(isStream)
+                val raw = BitmapFactory.decodeStream(isStream)
+                isStream.close()
+                com.hamza.reelcraft.util.CharacterSegmenter.processBitmap(raw)
             } catch (_: Exception) {
                 try {
                     val isStream2 = context.assets.open("mascot/pigeon/idle.jpeg")
-                    BitmapFactory.decodeStream(isStream2)
+                    val raw2 = BitmapFactory.decodeStream(isStream2)
+                    isStream2.close()
+                    com.hamza.reelcraft.util.CharacterSegmenter.processBitmap(raw2)
                 } catch (_: Exception) {
                     null
                 }
