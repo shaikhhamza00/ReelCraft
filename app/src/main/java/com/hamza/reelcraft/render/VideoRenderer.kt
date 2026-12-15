@@ -36,11 +36,10 @@ class VideoRenderer(private val context: Context) {
         private const val BIT_RATE = 3_000_000
     }
 
-    fun drawSlideBitmap(slide: SlideData, theme: Theme, slideIndex: Int, totalSlides: Int, animProgress: Float = 0.0f): Bitmap {
+    fun drawSlideBitmap(slide: SlideData, theme: Theme, slideIndex: Int, totalSlides: Int, animProgress: Float = 0.0f, mascotBitmap: Bitmap? = null): Bitmap {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        // Step 2: Short zoom punch / hard cut (6-8 frames)
         var currentScale = 1.0f + (0.04f * animProgress)
         if (slideIndex == 0 && animProgress < 0.2f) {
             currentScale += (0.2f - animProgress) * 0.15f
@@ -48,7 +47,6 @@ class VideoRenderer(private val context: Context) {
 
         canvas.save()
 
-        // Hook slide (first slide) subtle shake + brightness flash in first 0.3s
         if (slideIndex == 0 && animProgress < 0.3f) {
             val shakeX = (Random.nextFloat() - 0.5f) * 6f
             val shakeY = (Random.nextFloat() - 0.5f) * 6f
@@ -61,6 +59,33 @@ class VideoRenderer(private val context: Context) {
         val timeSec = (slideIndex * 3.0f) + (animProgress * 3.0f)
         val spec = drawBackgroundScene(canvas, slide, timeSec, slideIndex, totalSlides)
 
+        // 2. Draw Animated Prop (Explainer Mode prop integration)
+        val bodyLower = slide.body.lowercase()
+        val propType = when {
+            bodyLower.contains("time") || bodyLower.contains("baje") || bodyLower.contains("ghanta") -> "CLOCK"
+            bodyLower.contains("date") || bodyLower.contains("saal") || bodyLower.contains("1884") -> "CALENDAR"
+            bodyLower.contains("phone") || bodyLower.contains("screen") -> "DIGITAL_PHONE"
+            bodyLower.contains("map") || bodyLower.contains("dunya") || bodyLower.contains("island") -> "MAP_SLICES"
+            bodyLower.contains("log") || bodyLower.contains("percent") -> "COUNTER_NUMBER"
+            else -> "BAR_COMPARISON"
+        }
+
+        canvas.save()
+        canvas.translate(0f, -120f)
+        ExplainerRenderer.renderExplainerScene(canvas, "", emptyList(), propType, animProgress, animProgress)
+        canvas.restore()
+
+        // 3. Draw Mascot Character Cutout if available
+        if (mascotBitmap != null) {
+            val pose = when (slideIndex % 4) {
+                0 -> "IDLE"
+                1 -> "POINT"
+                2 -> "HAPPY"
+                else -> "SURPRISED"
+            }
+            CharacterRenderer.drawCharacter(canvas, mascotBitmap, pose, WIDTH * 0.25f, HEIGHT * 0.42f, timeSec, if (slideIndex == 0) "!" else null)
+        }
+
         // Hook slide brightness flash in first 0.3s
         if (slideIndex == 0 && animProgress < 0.3f) {
             val flashAlpha = ((0.3f - animProgress) / 0.3f * 70f).toInt().coerceIn(0, 70)
@@ -71,10 +96,10 @@ class VideoRenderer(private val context: Context) {
         val marginX = 54
         val contentWidth = WIDTH - (2 * marginX)
 
-        // Step 1: Text-First Layout (No card, bold text at Y 55%-70%, dark gradient scrim behind text)
-        drawTextFirstLayout(canvas, slide, contentWidth, marginX, animProgress, spec)
+        // 4. Text-First Layout (Captions)
+        drawTextFirstLayout(canvas, slide, contentWidth, marginX, animProgress)
 
-        // Step 4: Watermark in bottom-right corner (alpha 0.5, no style name)
+        // 5. Watermark in bottom-right corner
         val wmPaint = Paint().apply {
             color = AndroidColor.WHITE
             alpha = 128
@@ -100,8 +125,7 @@ class VideoRenderer(private val context: Context) {
         slide: SlideData,
         contentWidth: Int,
         marginX: Int,
-        progress: Float,
-        spec: SceneSpec
+        progress: Float
     ) {
         val textToDraw = if (slide.voiceText.isNotBlank()) slide.voiceText else slide.body
 
@@ -138,7 +162,7 @@ class VideoRenderer(private val context: Context) {
         canvas.restore()
     }
 
-    fun renderProjectToMp4(slides: List<SlideData>, theme: Theme, outputFileName: String = "reel_${System.currentTimeMillis()}.mp4"): File? {
+    fun renderProjectToMp4(slides: List<SlideData>, theme: Theme, outputFileName: String = "reel_${System.currentTimeMillis()}.mp4", mascotBitmap: Bitmap? = null): File? {
         if (slides.isEmpty()) return null
 
         val outputFile = File(context.cacheDir, outputFileName)
@@ -225,7 +249,7 @@ class VideoRenderer(private val context: Context) {
                 for (i in 0 until totalFramesPerSlide) {
                     val startTime = System.currentTimeMillis()
                     val animProgress = i.toFloat() / totalFramesPerSlide.toFloat()
-                    val slideBitmap = drawSlideBitmap(slide, theme, index, slides.size, animProgress)
+                    val slideBitmap = drawSlideBitmap(slide, theme, index, slides.size, animProgress, mascotBitmap)
 
                     val canvas = inputSurface.lockCanvas(null)
                     try {
