@@ -164,7 +164,7 @@ object AiGenerator {
                     put("responseMimeType", "application/json")
                     put("temperature", 0.9)
                     put("topP", 0.95)
-                    put("maxOutputTokens", 2048)
+                    put("maxOutputTokens", 4096)
                 })
             }
 
@@ -248,7 +248,7 @@ object AiGenerator {
             val slides = mutableListOf<SlideData>()
             try {
                 val textOut = extractValidTextOutput(responseStr)
-                val rootObj = JSONObject(textOut)
+                val rootObj = repairAndParseJson(textOut)
 
                 val styleBibleObj = rootObj.optJSONObject("styleBible")
                 val paletteList = mutableListOf<String>()
@@ -429,6 +429,29 @@ object AiGenerator {
             } catch (e: Exception) {
                 QuickTestResult(false, null, model, System.currentTimeMillis() - t0, e.message)
             }
+        }
+    }
+
+    private fun repairAndParseJson(text: String): JSONObject {
+        try {
+            return JSONObject(text)
+        } catch (e: Exception) {
+            Log.w(TAG, "JSON parsing failed, attempting repair: ${e.message}")
+            var repaired = text.trim()
+            val lastQuote = repaired.lastIndexOf('"')
+            if (lastQuote != -1 && lastQuote > repaired.lastIndexOf('}')) {
+                repaired = repaired.substring(0, lastQuote) + "\""
+            }
+            val lastBrace = repaired.lastIndexOf('}')
+            if (lastBrace != -1) {
+                repaired = repaired.substring(0, lastBrace + 1)
+                if (!repaired.endsWith("]}")) {
+                    repaired += "]}"
+                }
+            } else {
+                repaired += "\"}]}"
+            }
+            return JSONObject(repaired)
         }
     }
 
