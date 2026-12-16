@@ -9,20 +9,34 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import com.hamza.reelcraft.model.ObjectTag
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
 object ExplainerRenderer {
-    private const val WIDTH = 720
-    private const val HEIGHT = 1280
+    private const val WIDTH = 1080
+    private const val HEIGHT = 1920
 
     private val bgPaint = Paint().apply { isAntiAlias = true }
     private val propPaint = Paint().apply { isAntiAlias = true }
     private val textPaint = TextPaint().apply { isAntiAlias = true }
     private val shadowPaint = Paint().apply { isAntiAlias = true }
 
-    fun renderObjectTag(canvas: Canvas, objectTag: ObjectTag, progress: Float) {
+    fun renderObjectTag(canvas: Canvas, objectTag: ObjectTag, actionType: String, progress: Float) {
         canvas.save()
+        val scale = when (actionType.uppercase()) {
+            "PULSE" -> 1.0f + (sin(progress * 12f) * 0.15f)
+            "SCALE" -> 0.8f + (progress * 0.4f)
+            "BOUNCE" -> 1.0f + abs(sin(progress * 10f)) * 0.2f
+            else -> 1.0f
+        }
+        val rotation = when (actionType.uppercase()) {
+            "ROTATE" -> progress * 360f
+            else -> 0f
+        }
+        canvas.scale(scale, scale)
+        canvas.rotate(rotation)
+
         when (objectTag) {
             ObjectTag.BRAIN_NEURON -> drawBrainNeurons(canvas, progress)
             ObjectTag.ENGINE_PISTON -> drawEnginePiston(canvas, progress)
@@ -66,10 +80,10 @@ object ExplainerRenderer {
         }
 
         textPaint.color = AndroidColor.WHITE
-        textPaint.textSize = 28f
+        textPaint.textSize = 32f
         textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("Neural Synapse Activity", 0f, 180f, textPaint)
+        canvas.drawText("Neural Synapse Activity", 0f, 200f, textPaint)
     }
 
     private fun drawEnginePiston(canvas: Canvas, progress: Float) {
@@ -93,10 +107,10 @@ object ExplainerRenderer {
         }
 
         textPaint.color = AndroidColor.WHITE
-        textPaint.textSize = 28f
+        textPaint.textSize = 32f
         textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("Piston & Combustion Cycle", 0f, 230f, textPaint)
+        canvas.drawText("Piston & Combustion Cycle", 0f, 240f, textPaint)
     }
 
     private fun drawEiffelTower(canvas: Canvas, progress: Float) {
@@ -119,10 +133,10 @@ object ExplainerRenderer {
         canvas.drawCircle(0f, -220f, 15f, paint)
 
         textPaint.color = AndroidColor.WHITE
-        textPaint.textSize = 28f
+        textPaint.textSize = 32f
         textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("Historical Landmark", 0f, 260f, textPaint)
+        canvas.drawText("Historical Landmark", 0f, 280f, textPaint)
     }
 
     private fun drawCosmicBody(canvas: Canvas, progress: Float) {
@@ -144,10 +158,10 @@ object ExplainerRenderer {
         canvas.restore()
 
         textPaint.color = AndroidColor.WHITE
-        textPaint.textSize = 28f
+        textPaint.textSize = 32f
         textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("Cosmic Orbit & Celestial Bodies", 0f, 160f, textPaint)
+        canvas.drawText("Cosmic Orbit & Celestial Bodies", 0f, 180f, textPaint)
     }
 
     fun renderExplainerScene(
@@ -178,7 +192,7 @@ object ExplainerRenderer {
     }
 
     private fun drawClock(canvas: Canvas, progress: Float) {
-        val radius = 180f
+        val radius = 220f
         propPaint.color = AndroidColor.parseColor("#334155")
         canvas.drawCircle(0f, 0f, radius + 15f, propPaint)
         propPaint.color = AndroidColor.parseColor("#F8FAFC")
@@ -207,46 +221,46 @@ object ExplainerRenderer {
         canvas.drawLine(0f, 0f, sin(minuteAngle) * (radius * 0.75f), -cos(minuteAngle) * (radius * 0.75f), propPaint)
 
         propPaint.color = AndroidColor.parseColor("#EF4444")
-        canvas.drawCircle(0f, 0f, 12f, propPaint)
+        canvas.drawCircle(0f, 0f, 14f, propPaint)
     }
 
     private fun drawCalendar(canvas: Canvas, progress: Float) {
-        val w = 320f
-        val h = 380f
+        val w = 380f
+        val h = 440f
         val rect = RectF(-w / 2f, -h / 2f, w / 2f, h / 2f)
 
         propPaint.color = AndroidColor.parseColor("#FFFFFF")
         canvas.drawRoundRect(rect, 24f, 24f, propPaint)
 
         propPaint.color = AndroidColor.parseColor("#EF4444")
-        val headerRect = RectF(rect.left, rect.top, rect.right, rect.top + 90f)
+        val headerRect = RectF(rect.left, rect.top, rect.right, rect.top + 100f)
         canvas.drawRoundRect(headerRect, 24f, 24f, propPaint)
 
         textPaint.color = AndroidColor.WHITE
-        textPaint.textSize = 36f
+        textPaint.textSize = 42f
         textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("OCTOBER 2024", 0f, rect.top + 58f, textPaint)
+        canvas.drawText("OCTOBER 2024", 0f, rect.top + 65f, textPaint)
 
         val activeDate = (progress * 30f).toInt().coerceIn(1, 31)
-        val gridStartX = rect.left + 35f
-        val gridStartY = rect.top + 130f
+        val gridStartX = rect.left + 40f
+        val gridStartY = rect.top + 150f
 
         for (row in 0 until 5) {
             for (col in 0 until 7) {
                 val dateNum = row * 7 + col + 1
                 if (dateNum > 31) break
-                val cx = gridStartX + col * 38f + 15f
-                val cy = gridStartY + row * 45f + 15f
+                val cx = gridStartX + col * 44f + 15f
+                val cy = gridStartY + row * 52f + 15f
 
                 if (dateNum == activeDate) {
                     propPaint.color = AndroidColor.parseColor("#FFD21F")
-                    canvas.drawCircle(cx, cy - 10f, 20f, propPaint)
+                    canvas.drawCircle(cx, cy - 10f, 22f, propPaint)
                     textPaint.color = AndroidColor.parseColor("#0F172A")
                 } else {
                     textPaint.color = AndroidColor.parseColor("#334155")
                 }
-                textPaint.textSize = 24f
+                textPaint.textSize = 28f
                 textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 canvas.drawText(dateNum.toString(), cx, cy, textPaint)
             }
@@ -254,8 +268,8 @@ object ExplainerRenderer {
     }
 
     private fun drawDigitalPhone(canvas: Canvas, progress: Float) {
-        val w = 260f
-        val h = 480f
+        val w = 300f
+        val h = 560f
         val rect = RectF(-w / 2f, -h / 2f, w / 2f, h / 2f)
 
         propPaint.color = AndroidColor.parseColor("#0F172A")
@@ -266,14 +280,14 @@ object ExplainerRenderer {
         canvas.drawRoundRect(screenRect, 28f, 28f, propPaint)
 
         textPaint.color = AndroidColor.WHITE
-        textPaint.textSize = 48f
+        textPaint.textSize = 56f
         textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("12:45", 0f, screenRect.top + 120f, textPaint)
+        canvas.drawText("12:45", 0f, screenRect.top + 140f, textPaint)
 
-        textPaint.textSize = 22f
+        textPaint.textSize = 26f
         textPaint.color = AndroidColor.parseColor("#E0F2FE")
-        canvas.drawText("TimeZone Sync Active", 0f, screenRect.top + 170f, textPaint)
+        canvas.drawText("TimeZone Sync Active", 0f, screenRect.top + 200f, textPaint)
     }
 
     private fun drawMapSlices(canvas: Canvas, progress: Float) {
@@ -283,60 +297,60 @@ object ExplainerRenderer {
         for (i in 0 until count) {
             val angle = i * (360f / count) * (Math.PI / 180f).toFloat()
             val offset = sin(progress * 6f + i) * 20f
-            val cx = sin(angle) * (80f + offset)
-            val cy = -cos(angle) * (80f + offset)
+            val cx = sin(angle) * (100f + offset)
+            val cy = -cos(angle) * (100f + offset)
 
             propPaint.color = AndroidColor.parseColor(colors[i % colors.size])
-            canvas.drawCircle(cx, cy, 55f, propPaint)
+            canvas.drawCircle(cx, cy, 65f, propPaint)
 
             textPaint.color = AndroidColor.WHITE
-            textPaint.textSize = 32f
+            textPaint.textSize = 36f
             textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textPaint.textAlign = Paint.Align.CENTER
-            canvas.drawText("#${i + 1}", cx, cy + 11f, textPaint)
+            canvas.drawText("#${i + 1}", cx, cy + 12f, textPaint)
         }
     }
 
     private fun drawCounter(canvas: Canvas, progress: Float) {
         val currentVal = (progress * 1984f).toInt()
         textPaint.color = AndroidColor.parseColor("#FFD21F")
-        textPaint.textSize = 96f
+        textPaint.textSize = 110f
         textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textPaint.textAlign = Paint.Align.CENTER
         canvas.drawText(currentVal.toString(), 0f, 0f, textPaint)
 
-        textPaint.textSize = 28f
+        textPaint.textSize = 32f
         textPaint.color = AndroidColor.parseColor("#94A3B8")
-        canvas.drawText("GLOBAL TIME ZONES", 0f, 60f, textPaint)
+        canvas.drawText("GLOBAL TIME ZONES", 0f, 70f, textPaint)
     }
 
     private fun drawBarComparison(canvas: Canvas, progress: Float) {
-        val barWidth = 70f
-        val maxH = 300f
+        val barWidth = 90f
+        val maxH = 360f
         val h1 = maxH * (0.4f + progress * 0.3f)
         val h2 = maxH * (0.8f - progress * 0.2f)
 
         propPaint.color = AndroidColor.parseColor("#3B82F6")
-        canvas.drawRect(-90f, maxH - h1, -90f + barWidth, maxH, propPaint)
+        canvas.drawRect(-110f, maxH - h1, -110f + barWidth, maxH, propPaint)
 
         propPaint.color = AndroidColor.parseColor("#10B981")
         canvas.drawRect(20f, maxH - h2, 20f + barWidth, maxH, propPaint)
 
         textPaint.color = AndroidColor.WHITE
-        textPaint.textSize = 24f
+        textPaint.textSize = 28f
         textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("GMT+0", -55f, maxH + 40f, textPaint)
-        canvas.drawText("GMT+5", 55f, maxH + 40f, textPaint)
+        canvas.drawText("GMT+0", -65f, maxH + 45f, textPaint)
+        canvas.drawText("GMT+5", 65f, maxH + 45f, textPaint)
     }
 
     private fun drawCaptions(canvas: Canvas, captionText: String, highlightWords: List<String>, progress: Float) {
-        val marginX = 54
+        val marginX = 80
         val contentWidth = WIDTH - (2 * marginX)
-        val bottomY = HEIGHT - 220f
+        val bottomY = HEIGHT - 300f
 
         shadowPaint.color = AndroidColor.parseColor("#DD0F172A")
-        canvas.drawRoundRect(RectF(marginX.toFloat() - 20f, bottomY - 30f, (WIDTH - marginX + 20).toFloat(), bottomY + 140f), 32f, 32f, shadowPaint)
+        canvas.drawRoundRect(RectF(marginX.toFloat() - 20f, bottomY - 30f, (WIDTH - marginX + 20).toFloat(), bottomY + 180f), 32f, 32f, shadowPaint)
 
         val words = captionText.split(" ")
         val visibleCount = ((progress * words.size * 1.5f).toInt()).coerceIn(1, words.size)
@@ -344,7 +358,7 @@ object ExplainerRenderer {
 
         val captionPaint = TextPaint().apply {
             color = AndroidColor.WHITE
-            textSize = 46f
+            textSize = 54f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
             setShadowLayer(10f, 0f, 2f, AndroidColor.BLACK)

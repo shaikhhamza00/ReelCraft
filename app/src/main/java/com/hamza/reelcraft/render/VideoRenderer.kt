@@ -76,8 +76,8 @@ class VideoRenderer(private val context: Context) {
         val objectTagLayer = spec.layers.firstOrNull { it.objectTag != com.hamza.reelcraft.model.ObjectTag.NONE }
         if (objectTagLayer != null) {
             canvas.save()
-            canvas.translate(WIDTH / 2f, HEIGHT * 0.35f)
-            ExplainerRenderer.renderObjectTag(canvas, objectTagLayer.objectTag, animProgress)
+            canvas.translate(WIDTH / 2f, HEIGHT * 0.38f)
+            ExplainerRenderer.renderObjectTag(canvas, objectTagLayer.objectTag, slide.actionType, animProgress)
             canvas.restore()
         } else if (propType != "NONE") {
             canvas.save()

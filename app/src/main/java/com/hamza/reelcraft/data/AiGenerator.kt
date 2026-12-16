@@ -349,6 +349,8 @@ object AiGenerator {
                                 bgScene = uniqueScene,
                                 emphasisWords = empList,
                                 accentColor = paletteList.firstOrNull() ?: "#22D3EE",
+                                actionType = actionType,
+                                objectTag = objectTag,
                                 seed = projectSeed + i
                             )
                         )

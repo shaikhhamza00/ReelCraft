@@ -22,6 +22,8 @@ data class SlideData(
     val durationMs: Long = 3000L,
     val voiceText: String = "", // Short, 8-15 words for speech
     val voiceStyle: String = "CALM_NARRATOR", // WHISPER_SLOW, ENERGETIC, CALM_NARRATOR, SUSPENSE, SOFT_EMOTIONAL, SERENE_MALE
+    val actionType: String = "NONE",
+    val objectTag: String = "NONE",
     val seed: Long = System.currentTimeMillis()
 ) {
     companion object {
