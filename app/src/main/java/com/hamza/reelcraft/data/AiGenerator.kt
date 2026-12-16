@@ -113,8 +113,9 @@ object AiGenerator {
             val modelsToTry = ModelResolver.getCandidateModels(context, apiKey)
 
             val prompt = """
-                You are an expert viral scriptwriter for Instagram Reels and YouTube Shorts writing in $language.
+                You are an expert cinematic visual scriptwriter and storyboard director for Instagram Reels writing in $language.
                 Create a high-tension, fascinating script and visual storyboard about '$cleanTopic' in niche '$niche'.
+                Every scene must be strictly relevant to '$cleanTopic' with topic-specific visual subjects and objects.
                 Return ONLY a valid JSON object matching this exact structure:
                 {
                  "styleBible": {"palette":["#hex1","#hex2","#hex3","#hex4","#hex5"], "artStyle":"FLAT_SILHOUETTE", "mood":"...", "timeArc":"..."},
@@ -126,10 +127,13 @@ object AiGenerator {
                    "timeOfDay":"DAWN|DAY|GOLDEN_HOUR|DUSK|NIGHT",
                    "weather":"CLEAR|CLOUDY|RAIN|STORM|FOG|SNOW|DUST",
                    "mood":"FEAR|JOY|SADNESS|SUSPENSE|ENERGY|CALM",
+                   "visualSubject":"exact topic-relevant object or environment being shown (e.g. neuron synapse, piston engine, eiffel tower, galaxy)",
+                   "objectTag":"BRAIN_NEURON|ENGINE_PISTON|EIFFEL_TOWER|COSMIC_BODY|HISTORICAL_MONUMENT|GENERIC_PROP",
+                   "actionType":"PULSE|ROTATE|SCALE|FLOAT|BOUNCE|NONE",
                    "focusProp":"door|car|chair|phone|clock|mirror|bed|boat|bike|book|lamp|none",
                    "characterId":"c1", "characterPose":"IDLE|WALK|RUN|SCARED|SURPRISED|HAPPY|SAD|POINT",
                    "characterPos":"LEFT|CENTER|RIGHT",
-                   "camera":{"zoom":1.0, "pan":"NONE"},
+                   "camera":{"zoom":1.0, "pan":"NONE", "panDirection":"NONE", "targetZoom":1.0},
                    "transition":"CUT|ZOOM_PUNCH|WIPE|FLASH",
                    "fx":["LIGHTNING","FLICKER","DUST","SPARKS","SNOW"]
                  }]
@@ -253,13 +257,20 @@ object AiGenerator {
                         val weather = sObj.optString("weather", "CLEAR")
                         val mood = sObj.optString("mood", "CALM")
 
+                        val visualSubject = sObj.optString("visualSubject", "")
+                        val objectTag = sObj.optString("objectTag", "NONE")
+                        val actionType = sObj.optString("actionType", "NONE")
+
                         val slideStoryboard = SlideStoryboard(
                             voiceText = vText,
                             emphasisWords = emptyList(),
                             location = location,
                             timeOfDay = timeOfDay,
                             weather = weather,
-                            mood = mood
+                            mood = mood,
+                            visualSubject = visualSubject,
+                            objectTag = objectTag,
+                            actionType = actionType
                         )
 
                         val sceneSpec = SceneBuilder.build(slideStoryboard, styleBible)

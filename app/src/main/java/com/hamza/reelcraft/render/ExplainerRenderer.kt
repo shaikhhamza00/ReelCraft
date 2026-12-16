@@ -8,6 +8,7 @@ import android.graphics.Color as AndroidColor
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import com.hamza.reelcraft.model.ObjectTag
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -20,6 +21,135 @@ object ExplainerRenderer {
     private val textPaint = TextPaint().apply { isAntiAlias = true }
     private val shadowPaint = Paint().apply { isAntiAlias = true }
 
+    fun renderObjectTag(canvas: Canvas, objectTag: ObjectTag, progress: Float) {
+        canvas.save()
+        when (objectTag) {
+            ObjectTag.BRAIN_NEURON -> drawBrainNeurons(canvas, progress)
+            ObjectTag.ENGINE_PISTON -> drawEnginePiston(canvas, progress)
+            ObjectTag.EIFFEL_TOWER -> drawEiffelTower(canvas, progress)
+            ObjectTag.COSMIC_BODY -> drawCosmicBody(canvas, progress)
+            ObjectTag.HISTORICAL_MONUMENT -> drawEiffelTower(canvas, progress)
+            else -> {}
+        }
+        canvas.restore()
+    }
+
+    private fun drawBrainNeurons(canvas: Canvas, progress: Float) {
+        val paint = Paint().apply { isAntiAlias = true }
+        val nodes = listOf(
+            0f to -120f, -90f to -40f, 90f to -40f,
+            -140f to 40f, 0f to 20f, 140f to 40f,
+            -70f to 120f, 70f to 120f
+        )
+
+        paint.color = AndroidColor.parseColor("#38BDF8")
+        paint.strokeWidth = 4f
+        for (i in nodes.indices) {
+            for (j in i + 1 until nodes.size) {
+                val (x1, y1) = nodes[i]
+                val (x2, y2) = nodes[j]
+                if (Math.hypot((x1 - x2).toDouble(), (y1 - y2).toDouble()) < 160.0) {
+                    paint.alpha = ((sin(progress * 8f + i + j) * 100 + 155).toInt()).coerceIn(40, 200)
+                    canvas.drawLine(x1, y1, x2, y2, paint)
+                }
+            }
+        }
+
+        for (i in nodes.indices) {
+            val (x, y) = nodes[i]
+            paint.color = AndroidColor.parseColor("#22D3EE")
+            paint.alpha = 255
+            val pulse = 12f + sin(progress * 10f + i) * 4f
+            canvas.drawCircle(x, y, pulse, paint)
+            paint.color = AndroidColor.WHITE
+            canvas.drawCircle(x, y, 4f, paint)
+        }
+
+        textPaint.color = AndroidColor.WHITE
+        textPaint.textSize = 28f
+        textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        textPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText("Neural Synapse Activity", 0f, 180f, textPaint)
+    }
+
+    private fun drawEnginePiston(canvas: Canvas, progress: Float) {
+        val paint = Paint().apply { isAntiAlias = true }
+        paint.color = AndroidColor.parseColor("#475569")
+        canvas.drawRect(-100f, -180f, 100f, 180f, paint)
+        paint.color = AndroidColor.parseColor("#1E293B")
+        canvas.drawRect(-80f, -160f, 80f, 160f, paint)
+
+        val pistonY = -60f + sin(progress * 12f) * 70f
+        paint.color = AndroidColor.parseColor("#94A3B8")
+        canvas.drawRect(-70f, pistonY, 70f, pistonY + 80f, paint)
+
+        paint.color = AndroidColor.parseColor("#CBD5E1")
+        paint.strokeWidth = 16f
+        canvas.drawLine(0f, pistonY + 80f, 0f, 160f, paint)
+
+        if (pistonY < -30f) {
+            paint.color = AndroidColor.parseColor("#FDE047")
+            canvas.drawCircle(0f, pistonY - 20f, 30f + (progress * 10f) % 15f, paint)
+        }
+
+        textPaint.color = AndroidColor.WHITE
+        textPaint.textSize = 28f
+        textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        textPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText("Piston & Combustion Cycle", 0f, 230f, textPaint)
+    }
+
+    private fun drawEiffelTower(canvas: Canvas, progress: Float) {
+        val paint = Paint().apply { isAntiAlias = true }
+        paint.color = AndroidColor.parseColor("#94A3B8")
+        paint.strokeWidth = 8f
+
+        canvas.drawLine(-120f, 200f, -30f, -80f, paint)
+        canvas.drawLine(120f, 200f, 30f, -80f, paint)
+
+        canvas.drawLine(-30f, -80f, 0f, -220f, paint)
+        canvas.drawLine(30f, -80f, 0f, -220f, paint)
+
+        canvas.drawRect(-60f, 40f, 60f, 52f, paint)
+        canvas.drawRect(-40f, -40f, 40f, -28f, paint)
+
+        paint.color = AndroidColor.parseColor("#FDE047")
+        val alpha = ((sin(progress * 10f) * 100 + 155).toInt()).coerceIn(50, 255)
+        paint.alpha = alpha
+        canvas.drawCircle(0f, -220f, 15f, paint)
+
+        textPaint.color = AndroidColor.WHITE
+        textPaint.textSize = 28f
+        textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        textPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText("Historical Landmark", 0f, 260f, textPaint)
+    }
+
+    private fun drawCosmicBody(canvas: Canvas, progress: Float) {
+        val paint = Paint().apply { isAntiAlias = true }
+        paint.color = AndroidColor.parseColor("#3B82F6")
+        canvas.drawCircle(0f, 0f, 90f, paint)
+
+        paint.color = AndroidColor.parseColor("#60A5FA")
+        paint.alpha = 100
+        canvas.drawCircle(0f, 0f, 105f, paint)
+
+        canvas.save()
+        canvas.rotate(25f)
+        paint.color = AndroidColor.parseColor("#F59E0B")
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 14f
+        paint.alpha = 200
+        canvas.drawOval(-150f, -40f, 150f, 40f, paint)
+        canvas.restore()
+
+        textPaint.color = AndroidColor.WHITE
+        textPaint.textSize = 28f
+        textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        textPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText("Cosmic Orbit & Celestial Bodies", 0f, 160f, textPaint)
+    }
+
     fun renderExplainerScene(
         canvas: Canvas,
         captionText: String,
@@ -28,11 +158,9 @@ object ExplainerRenderer {
         propParamValue: Float,
         progress: Float
     ) {
-        // 1. Soft stylized background
         bgPaint.color = AndroidColor.parseColor("#1E1B4B")
         canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), bgPaint)
 
-        // 2. Render Animated Prop
         canvas.save()
         canvas.translate(WIDTH / 2f, HEIGHT * 0.4f)
         when (propType.uppercase()) {
@@ -46,7 +174,6 @@ object ExplainerRenderer {
         }
         canvas.restore()
 
-        // 3. Render Caption System
         drawCaptions(canvas, captionText, highlightWords, progress)
     }
 

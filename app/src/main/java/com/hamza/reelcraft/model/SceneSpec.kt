@@ -26,6 +26,16 @@ enum class LayerType {
     BLOBS_GRADIENT
 }
 
+enum class ObjectTag {
+    NONE,
+    BRAIN_NEURON,
+    ENGINE_PISTON,
+    EIFFEL_TOWER,
+    COSMIC_BODY,
+    HISTORICAL_MONUMENT,
+    GENERIC_PROP
+}
+
 data class LayerConfig(
     val type: LayerType,
     val parallaxSpeed: Float = 1.0f,
@@ -34,7 +44,8 @@ data class LayerConfig(
     val intensity: Float = 1.0f,
     val param1: Float = 0f,
     val param2: Float = 0f,
-    val param3: Float = 0f
+    val param3: Float = 0f,
+    val objectTag: ObjectTag = ObjectTag.NONE
 )
 
 data class SceneSpec(
@@ -250,9 +261,10 @@ object SceneGenerator {
     fun pickUniquePreset(recentPresets: List<String>, seed: Long): String {
         val rng = Random(seed)
         val available = presetNames.filter { !recentPresets.contains(it) }
-        if (available.isEmpty()) {
+        if (presetNames.filter { !recentPresets.contains(it) }.isEmpty()) {
             return presetNames[rng.nextInt(presetNames.size)]
         }
-        return available[rng.nextInt(available.size)]
+        val av = presetNames.filter { !recentPresets.contains(it) }
+        return av[rng.nextInt(av.size)]
     }
 }

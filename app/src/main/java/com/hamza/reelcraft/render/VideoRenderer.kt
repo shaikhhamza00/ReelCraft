@@ -30,10 +30,10 @@ class VideoRenderer(private val context: Context) {
 
     companion object {
         private const val TAG = "VideoRenderer"
-        private const val WIDTH = 720
-        private const val HEIGHT = 1280
+        private const val WIDTH = 1080
+        private const val HEIGHT = 1920
         private const val FPS = 30
-        private const val BIT_RATE = 3_000_000
+        private const val BIT_RATE = 6_000_000
     }
 
     fun drawSlideBitmap(slide: SlideData, theme: Theme, slideIndex: Int, totalSlides: Int, animProgress: Float = 0.0f, mascotBitmap: Bitmap? = null): Bitmap {
@@ -73,7 +73,13 @@ class VideoRenderer(private val context: Context) {
             else -> "NONE"
         }
 
-        if (propType != "NONE") {
+        val objectTagLayer = spec.layers.firstOrNull { it.objectTag != com.hamza.reelcraft.model.ObjectTag.NONE }
+        if (objectTagLayer != null) {
+            canvas.save()
+            canvas.translate(WIDTH / 2f, HEIGHT * 0.35f)
+            ExplainerRenderer.renderObjectTag(canvas, objectTagLayer.objectTag, animProgress)
+            canvas.restore()
+        } else if (propType != "NONE") {
             canvas.save()
             canvas.translate(0f, -140f)
             ExplainerRenderer.renderExplainerScene(canvas, "", emptyList(), propType, animProgress, animProgress)
@@ -98,7 +104,7 @@ class VideoRenderer(private val context: Context) {
             canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), flashPaint)
         }
 
-        val marginX = 54
+        val marginX = 80
         val contentWidth = WIDTH - (2 * marginX)
 
         // 4. Professional Text-First Layout (Captions at lower third with dark gradient scrim)
@@ -149,7 +155,7 @@ class VideoRenderer(private val context: Context) {
 
         val textPaint = TextPaint().apply {
             color = AndroidColor.WHITE
-            textSize = 68f // Large bold sans-serif
+            textSize = 92f // High definition 1080p bold sans-serif
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
             setShadowLayer(16f, 0f, 4f, AndroidColor.BLACK)
@@ -160,7 +166,7 @@ class VideoRenderer(private val context: Context) {
             .build()
 
         canvas.save()
-        val textY = HEIGHT * 0.65f // Lower third position for professional look
+        val textY = HEIGHT * 0.68f // Lower third position for professional look
         canvas.translate(marginX.toFloat(), textY)
         layout.draw(canvas)
         canvas.restore()

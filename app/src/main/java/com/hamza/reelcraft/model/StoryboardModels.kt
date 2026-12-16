@@ -16,7 +16,9 @@ data class CharacterInfo(
 
 data class CameraConfig(
     val zoom: Float = 1.0f,
-    val pan: String = "NONE"
+    val pan: String = "NONE",
+    val panDirection: String = "NONE",
+    val targetZoom: Float = 1.0f
 )
 
 data class SlideStoryboard(
@@ -27,6 +29,9 @@ data class SlideStoryboard(
     val weather: String = "CLEAR",
     val mood: String = "CALM",
     val focusProp: String = "none",
+    val visualSubject: String = "",
+    val objectTag: String = "NONE",
+    val actionType: String = "NONE",
     val characterId: String? = null,
     val characterPose: String = "IDLE",
     val characterPos: String = "CENTER",
