@@ -1396,8 +1396,7 @@ fun ExportScreen(
 
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(380.dp)
+                            .fillMaxWidth(0.85f)
                             .aspectRatio(9f / 16f)
                             .clip(RoundedCornerShape(28.dp))
                             .background(ReelSurface)
