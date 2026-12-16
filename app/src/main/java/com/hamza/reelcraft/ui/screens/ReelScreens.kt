@@ -716,7 +716,7 @@ fun CreateScreen(
                 Button(
                     onClick = {
                         viewModel.mascotName = "RoboCat"
-                        viewModel.mascotBitmap = MascotPresets.createRoboCatBitmap()
+                        viewModel.mascotBitmap = MascotPresets.loadAssetMascot(context, "mascot/robocat/idle.png") ?: MascotPresets.createRoboCatBitmap()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = if (viewModel.mascotName == "RoboCat" && viewModel.mascotBitmap != null) ReelPrimaryPink else ReelSurfaceVariant),
                     modifier = Modifier.weight(1f)
@@ -727,7 +727,7 @@ fun CreateScreen(
                 Button(
                     onClick = {
                         viewModel.mascotName = "CyberPigeon"
-                        viewModel.mascotBitmap = MascotPresets.createCyberPigeonBitmap()
+                        viewModel.mascotBitmap = MascotPresets.loadAssetMascot(context, "mascot/pigeon/idle.jpeg") ?: MascotPresets.createCyberPigeonBitmap()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = if (viewModel.mascotName == "CyberPigeon" && viewModel.mascotBitmap != null) ReelPrimaryPink else ReelSurfaceVariant),
                     modifier = Modifier.weight(1f)

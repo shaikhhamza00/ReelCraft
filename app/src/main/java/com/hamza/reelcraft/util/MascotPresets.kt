@@ -1,12 +1,29 @@
 package com.hamza.reelcraft.util
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Color as AndroidColor
 import android.graphics.Path
+import android.util.Log
 
 object MascotPresets {
+    private const val TAG = "MascotPresets"
+
+    fun loadAssetMascot(context: Context, path: String): Bitmap? {
+        return try {
+            val stream = context.assets.open(path)
+            val bmp = BitmapFactory.decodeStream(stream)
+            stream.close()
+            bmp
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to load asset mascot $path", e)
+            null
+        }
+    }
+
     fun createRoboCatBitmap(): Bitmap {
         val bmp = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
