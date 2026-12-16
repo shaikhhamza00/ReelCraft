@@ -19,9 +19,11 @@ object CharacterSegmenter {
 
             if (originalBitmap == null) return null
 
+            val processed = processBitmap(originalBitmap)
+
             val file = File(context.filesDir, "mascot_${charName.ifBlank { "hero" }}.png")
             FileOutputStream(file).use { out ->
-                originalBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                processed.compress(Bitmap.CompressFormat.PNG, 100, out)
             }
 
             file
@@ -32,7 +34,27 @@ object CharacterSegmenter {
     }
 
     fun processBitmap(bmp: Bitmap): Bitmap {
-        // Return original bitmap as-is without any background removal or cropping
-        return bmp
+        val width = bmp.width
+        val height = bmp.height
+        val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val pixel = bmp.getPixel(x, y)
+                val red = android.graphics.Color.red(pixel)
+                val green = android.graphics.Color.green(pixel)
+                val blue = android.graphics.Color.blue(pixel)
+
+                // Precise chroma key: Green is dominant over red and blue
+                val isGreen = green > 70 && green > (red * 1.15) && green > (blue * 1.15)
+
+                if (isGreen) {
+                    output.setPixel(x, y, android.graphics.Color.TRANSPARENT)
+                } else {
+                    output.setPixel(x, y, pixel)
+                }
+            }
+        }
+        return output
     }
 }
