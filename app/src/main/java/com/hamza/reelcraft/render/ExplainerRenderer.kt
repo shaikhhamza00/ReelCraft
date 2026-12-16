@@ -172,9 +172,6 @@ object ExplainerRenderer {
         propParamValue: Float,
         progress: Float
     ) {
-        bgPaint.color = AndroidColor.parseColor("#1E1B4B")
-        canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), bgPaint)
-
         canvas.save()
         canvas.translate(WIDTH / 2f, HEIGHT * 0.4f)
         when (propType.uppercase()) {
