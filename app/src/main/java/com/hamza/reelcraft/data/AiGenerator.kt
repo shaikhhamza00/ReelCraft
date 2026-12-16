@@ -337,6 +337,8 @@ object AiGenerator {
                             }
                         }
 
+                        val accentColorHex = sObj.optString("accentColorHex", paletteList.firstOrNull() ?: "#22D3EE")
+
                         securePrefs.addRecentPresetId(uniqueScene)
 
                         slides.add(
@@ -348,7 +350,7 @@ object AiGenerator {
                                 voiceStyle = defaultStyle,
                                 bgScene = uniqueScene,
                                 emphasisWords = empList,
-                                accentColor = paletteList.firstOrNull() ?: "#22D3EE",
+                                accentColor = accentColorHex,
                                 actionType = actionType,
                                 objectTag = objectTag,
                                 seed = projectSeed + i

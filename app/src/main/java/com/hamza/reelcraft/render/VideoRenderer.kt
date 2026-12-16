@@ -159,8 +159,31 @@ class VideoRenderer(private val context: Context) {
         val words = textToDraw.split(" ")
         val wordCount = words.size
         val visibleWordCount = ((progress * words.size * 1.5f).toInt()).coerceIn(1, words.size)
-        val visibleWords = words.take(visibleWordCount)
-        val partialText = visibleWords.joinToString(" ")
+
+        val accentColorInt = try {
+            AndroidColor.parseColor(slide.accentColor)
+        } catch (_: Exception) {
+            AndroidColor.parseColor("#22D3EE")
+        }
+
+        val spannable = android.text.SpannableStringBuilder()
+        for (i in 0 until visibleWordCount) {
+            val w = words[i]
+            val isHighlighted = slide.emphasisWords.any { w.contains(it, ignoreCase = true) }
+
+            val start = spannable.length
+            spannable.append(w)
+            if (i < visibleWordCount - 1) spannable.append(" ")
+
+            if (isHighlighted) {
+                spannable.setSpan(
+                    android.text.style.ForegroundColorSpan(accentColorInt),
+                    start,
+                    spannable.length - if (i < visibleWordCount - 1) 1 else 0,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+        }
 
         val dynTextSize = if (wordCount > 12) 64f else 78f
         val textPaint = TextPaint().apply {
@@ -171,7 +194,7 @@ class VideoRenderer(private val context: Context) {
             setShadowLayer(16f, 0f, 4f, AndroidColor.BLACK)
         }
 
-        val layout = StaticLayout.Builder.obtain(partialText, 0, partialText.length, textPaint, contentWidth)
+        val layout = StaticLayout.Builder.obtain(spannable, 0, spannable.length, textPaint, contentWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setLineSpacing(4f, 1.1f)
             .build()
