@@ -47,17 +47,10 @@ class VideoRenderer(private val context: Context) {
             color = AndroidColor.parseColor("#DD0F172A")
             isAntiAlias = true
         }
-        private val textPaint = TextPaint().apply {
-            color = AndroidColor.WHITE
-            textSize = 88f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            isAntiAlias = true
-            setShadowLayer(16f, 0f, 4f, AndroidColor.BLACK)
-        }
         private val wmPaint = Paint().apply {
             color = AndroidColor.WHITE
             alpha = 128
-            textSize = 28f
+            textSize = 24f
             textAlign = Paint.Align.RIGHT
             isAntiAlias = true
             setShadowLayer(4f, 0f, 1f, AndroidColor.BLACK)
@@ -104,7 +97,7 @@ class VideoRenderer(private val context: Context) {
         val objectTagLayer = spec.layers.firstOrNull { it.objectTag != com.hamza.reelcraft.model.ObjectTag.NONE }
         if (objectTagLayer != null) {
             canvas.save()
-            canvas.translate(WIDTH / 2f, HEIGHT * 0.38f)
+            canvas.translate(WIDTH / 2f, HEIGHT * 0.35f)
             ExplainerRenderer.renderObjectTag(canvas, objectTagLayer.objectTag, slide.actionType, animProgress)
             canvas.restore()
         } else if (propType != "NONE") {
@@ -114,7 +107,7 @@ class VideoRenderer(private val context: Context) {
             canvas.restore()
         }
 
-        // 3. Draw Mascot Character Cutout cleanly on the right side if available
+        // 3. Draw Mascot Character Cutout cleanly in upper-right with safe padding
         if (mascotBitmap != null) {
             val pose = when (slideIndex % 4) {
                 0 -> "IDLE"
@@ -122,7 +115,7 @@ class VideoRenderer(private val context: Context) {
                 2 -> "HAPPY"
                 else -> "SURPRISED"
             }
-            CharacterRenderer.drawCharacter(canvas, mascotBitmap, pose, WIDTH * 0.78f, HEIGHT * 0.32f, timeSec, if (slideIndex == 0) "!" else null)
+            CharacterRenderer.drawCharacter(canvas, mascotBitmap, pose, WIDTH * 0.78f, HEIGHT * 0.28f, timeSec, if (slideIndex == 0) "!" else null)
         }
 
         // Hook slide brightness flash in first 0.3s
@@ -132,14 +125,14 @@ class VideoRenderer(private val context: Context) {
             canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), flashPaint)
         }
 
-        val marginX = 80
+        val marginX = 64
         val contentWidth = WIDTH - (2 * marginX)
 
-        // 4. Professional Text-First Layout (Captions at lower third with dark gradient scrim & frosted card)
+        // 4. Professional Text-First Layout (Captions safely constrained at lower third)
         drawTextFirstLayout(canvas, slide, contentWidth, marginX, animProgress)
 
-        // 5. Clean Watermark in bottom-right corner
-        canvas.drawText("ReelCraft", (WIDTH - 40).toFloat(), (HEIGHT - 40).toFloat(), wmPaint)
+        // 5. Clean Watermark in bottom-right corner with safe margin
+        canvas.drawText("ReelCraft", (WIDTH - 35).toFloat(), (HEIGHT - 35).toFloat(), wmPaint)
 
         canvas.restore()
         return bitmap
@@ -161,22 +154,35 @@ class VideoRenderer(private val context: Context) {
         val textToDraw = if (slide.voiceText.isNotBlank()) slide.voiceText else slide.body
 
         // Bottom gradient scrim
-        canvas.drawRect(0f, HEIGHT * 0.60f, WIDTH.toFloat(), HEIGHT.toFloat(), scrimPaint)
+        canvas.drawRect(0f, HEIGHT * 0.62f, WIDTH.toFloat(), HEIGHT.toFloat(), scrimPaint)
 
         val words = textToDraw.split(" ")
+        val wordCount = words.size
         val visibleWordCount = ((progress * words.size * 1.5f).toInt()).coerceIn(1, words.size)
         val visibleWords = words.take(visibleWordCount)
         val partialText = visibleWords.joinToString(" ")
 
+        val dynTextSize = if (wordCount > 12) 64f else 78f
+        val textPaint = TextPaint().apply {
+            color = AndroidColor.WHITE
+            textSize = dynTextSize
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            isAntiAlias = true
+            setShadowLayer(16f, 0f, 4f, AndroidColor.BLACK)
+        }
+
         val layout = StaticLayout.Builder.obtain(partialText, 0, partialText.length, textPaint, contentWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
+            .setLineSpacing(4f, 1.1f)
             .build()
 
+        // Constrain textY safely above watermark and bottom edge
+        val textY = (HEIGHT * 0.68f).coerceAtMost(HEIGHT - layout.height - 140f)
+
         canvas.save()
-        val textY = HEIGHT * 0.68f
-        // Draw soft rounded shadow card behind captions for high readability
-        canvas.drawRoundRect(RectF(-20f, -20f, contentWidth + 20f, layout.height + 40f), 32f, 32f, shadowCardPaint)
         canvas.translate(marginX.toFloat(), textY)
+        // Frosted shadow card behind text
+        canvas.drawRoundRect(RectF(-25f, -25f, contentWidth + 25f, layout.height + 35f), 32f, 32f, shadowCardPaint)
         layout.draw(canvas)
         canvas.restore()
     }
@@ -296,18 +302,13 @@ class VideoRenderer(private val context: Context) {
         } catch (e: Exception) {
             Log.e(TAG, "Error rendering video", e)
             return null
-        } finally {
-            try {
-                inputSurface?.release()
-                codec?.stop()
-                codec?.release()
-                muxer?.stop()
-                muxer?.release()
-            } catch (e: Exception) {
-                Log.e(TAG, "Error cleaning up codec/muxer", e)
-            }
         }
-    }
+
+
+
+
+
+}
 
     private fun saveVideoToMediaStore(videoFile: File): Boolean {
         val values = ContentValues().apply {
@@ -320,9 +321,9 @@ class VideoRenderer(private val context: Context) {
         val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return false
 
         try {
-            resolver.openOutputStream(uri)?.use { outputStream ->
+            resolver.openOutputStream(uri)?.use { outputSize ->
                 videoFile.inputStream().use { inputStream ->
-                    inputStream.copyTo(outputStream)
+                    inputStream.copyTo(outputSize)
                 }
             }
             return true
