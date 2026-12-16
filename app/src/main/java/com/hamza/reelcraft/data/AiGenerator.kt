@@ -113,12 +113,12 @@ object AiGenerator {
             val modelsToTry = ModelResolver.getCandidateModels(context, apiKey)
 
             val prompt = """
-                You are an expert cinematic visual scriptwriter and storyboard director for Instagram Reels writing in $language.
+                You are an award-winning cinematic storyboard director and visual storyteller for Instagram Reels writing in $language.
                 Create a high-tension, fascinating script and visual storyboard about '$cleanTopic' in niche '$niche'.
-                Every scene must be strictly relevant to '$cleanTopic' with topic-specific visual subjects and objects.
+                Every single scene must visually represent the exact topic with topic-specific subjects, environments, lighting, and camera instructions. Avoid generic slides.
                 Return ONLY a valid JSON object matching this exact structure:
                 {
-                 "styleBible": {"palette":["#hex1","#hex2","#hex3","#hex4","#hex5"], "artStyle":"FLAT_SILHOUETTE", "mood":"...", "timeArc":"..."},
+                 "styleBible": {"palette":["#hex1","#hex2","#hex3","#hex4","#hex5"], "artStyle":"CINEMATIC", "mood":"...", "timeArc":"..."},
                  "characters":[{"id":"c1","name":"Hero","role":"hero","colors":["#hex"]}],
                  "slides":[{
                    "voiceText":"short 8 to 15 words spoken voiceover text in $language",
@@ -127,7 +127,20 @@ object AiGenerator {
                    "timeOfDay":"DAWN|DAY|GOLDEN_HOUR|DUSK|NIGHT",
                    "weather":"CLEAR|CLOUDY|RAIN|STORM|FOG|SNOW|DUST",
                    "mood":"FEAR|JOY|SADNESS|SUSPENSE|ENERGY|CALM",
-                   "visualSubject":"exact topic-relevant object or environment being shown (e.g. neuron synapse, piston engine, eiffel tower, galaxy)",
+                   "visualSubject":"exact topic-relevant subject",
+                   "supportingObjects":["obj1","obj2"],
+                   "subjectAppearance":"detailed description of subject appearance",
+                   "environment":"background and atmosphere description",
+                   "action":"specific action occurring in scene",
+                   "objectMovement":"how objects move",
+                   "cameraAngle":"EYE_LEVEL|LOW_ANGLE|HIGH_ANGLE|CLOSE_UP",
+                   "cameraMovement":"PUSH_IN|PAN_LEFT|PAN_RIGHT|ZOOM_OUT|NONE",
+                   "depth":"FOREGROUND_BACKGROUND",
+                   "lighting":"CINEMATIC|DRAMATIC|SOFT|NEON",
+                   "paletteHex":["#hex1","#hex2"],
+                   "composition":"CENTERED|RULE_OF_THIRDS",
+                   "captionPlacement":"LOWER_THIRD|TOP",
+                   "durationSec":3.0,
                    "objectTag":"BRAIN_NEURON|ENGINE_PISTON|EIFFEL_TOWER|COSMIC_BODY|HISTORICAL_MONUMENT|GENERIC_PROP",
                    "actionType":"PULSE|ROTATE|SCALE|FLOAT|BOUNCE|NONE",
                    "focusProp":"door|car|chair|phone|clock|mirror|bed|boat|bike|book|lamp|none",
@@ -138,7 +151,7 @@ object AiGenerator {
                    "fx":["LIGHTNING","FLICKER","DUST","SPARKS","SNOW"]
                  }]
                 }
-                Make sure there are exactly $targetSlideCount slides. No markdown, pure JSON object only.
+                Make sure there are exactly $targetSlideCount slides with strong hook, progression, and satisfying ending. No markdown, pure JSON object only.
             """.trimIndent()
 
             val jsonBody = JSONObject().apply {
@@ -258,8 +271,35 @@ object AiGenerator {
                         val mood = sObj.optString("mood", "CALM")
 
                         val visualSubject = sObj.optString("visualSubject", "")
+                        val subjectAppearance = sObj.optString("subjectAppearance", "")
+                        val environment = sObj.optString("environment", "")
+                        val action = sObj.optString("action", "")
+                        val objectMovement = sObj.optString("objectMovement", "")
+                        val cameraAngle = sObj.optString("cameraAngle", "EYE_LEVEL")
+                        val cameraMovement = sObj.optString("cameraMovement", "PUSH_IN")
+                        val depth = sObj.optString("depth", "FOREGROUND_BACKGROUND")
+                        val lighting = sObj.optString("lighting", "CINEMATIC")
+                        val composition = sObj.optString("composition", "CENTERED")
+                        val captionPlacement = sObj.optString("captionPlacement", "LOWER_THIRD")
+                        val durationSec = sObj.optDouble("durationSec", 3.0).toFloat()
                         val objectTag = sObj.optString("objectTag", "NONE")
                         val actionType = sObj.optString("actionType", "NONE")
+
+                        val suppArr = sObj.optJSONArray("supportingObjects")
+                        val suppList = mutableListOf<String>()
+                        if (suppArr != null) {
+                            for (s in 0 until suppArr.length()) {
+                                suppList.add(suppArr.optString(s))
+                            }
+                        }
+
+                        val palArr = sObj.optJSONArray("paletteHex")
+                        val palList = mutableListOf<String>()
+                        if (palArr != null) {
+                            for (p in 0 until palArr.length()) {
+                                palList.add(palArr.optString(p))
+                            }
+                        }
 
                         val slideStoryboard = SlideStoryboard(
                             voiceText = vText,
@@ -269,6 +309,19 @@ object AiGenerator {
                             weather = weather,
                             mood = mood,
                             visualSubject = visualSubject,
+                            supportingObjects = suppList,
+                            subjectAppearance = subjectAppearance,
+                            environment = environment,
+                            action = action,
+                            objectMovement = objectMovement,
+                            cameraAngle = cameraAngle,
+                            cameraMovement = cameraMovement,
+                            depth = depth,
+                            lighting = lighting,
+                            paletteHex = palList,
+                            composition = composition,
+                            captionPlacement = captionPlacement,
+                            durationSec = durationSec,
                             objectTag = objectTag,
                             actionType = actionType
                         )
