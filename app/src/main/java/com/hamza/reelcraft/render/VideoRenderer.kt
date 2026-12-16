@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.Color as AndroidColor
@@ -34,6 +35,33 @@ class VideoRenderer(private val context: Context) {
         private const val HEIGHT = 1920
         private const val FPS = 30
         private const val BIT_RATE = 6_000_000
+
+        // Reusable Paints for zero-allocation frame rendering performance
+        private val flashPaint = Paint().apply { color = AndroidColor.WHITE; style = Paint.Style.FILL }
+        private val scrimPaint = Paint().apply {
+            shader = LinearGradient(0f, HEIGHT * 0.60f, 0f, HEIGHT.toFloat(), intArrayOf(AndroidColor.TRANSPARENT, AndroidColor.parseColor("#CC000000")), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+            style = Paint.Style.FILL
+            isAntiAlias = true
+        }
+        private val shadowCardPaint = Paint().apply {
+            color = AndroidColor.parseColor("#DD0F172A")
+            isAntiAlias = true
+        }
+        private val textPaint = TextPaint().apply {
+            color = AndroidColor.WHITE
+            textSize = 88f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            isAntiAlias = true
+            setShadowLayer(16f, 0f, 4f, AndroidColor.BLACK)
+        }
+        private val wmPaint = Paint().apply {
+            color = AndroidColor.WHITE
+            alpha = 128
+            textSize = 28f
+            textAlign = Paint.Align.RIGHT
+            isAntiAlias = true
+            setShadowLayer(4f, 0f, 1f, AndroidColor.BLACK)
+        }
     }
 
     fun drawSlideBitmap(slide: SlideData, theme: Theme, slideIndex: Int, totalSlides: Int, animProgress: Float = 0.0f, mascotBitmap: Bitmap? = null): Bitmap {
@@ -61,7 +89,7 @@ class VideoRenderer(private val context: Context) {
         val timeSec = (slideIndex * 3.0f) + (animProgress * 3.0f)
         val spec = drawBackgroundScene(canvas, slide, timeSec, slideIndex, totalSlides)
 
-        // 2. Draw Animated Prop (Only if relevant keyword matches, avoiding random bar graphs)
+        // 2. Draw Topic-Specific Object or Explainer Prop
         val bodyLower = slide.body.lowercase()
         val propType = when {
             bodyLower.contains("time") || bodyLower.contains("baje") || bodyLower.contains("ghanta") -> "CLOCK"
@@ -100,25 +128,17 @@ class VideoRenderer(private val context: Context) {
         // Hook slide brightness flash in first 0.3s
         if (slideIndex == 0 && animProgress < 0.3f) {
             val flashAlpha = ((0.3f - animProgress) / 0.3f * 70f).toInt().coerceIn(0, 70)
-            val flashPaint = Paint().apply { color = AndroidColor.WHITE; alpha = flashAlpha; style = Paint.Style.FILL }
+            flashPaint.alpha = flashAlpha
             canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), flashPaint)
         }
 
         val marginX = 80
         val contentWidth = WIDTH - (2 * marginX)
 
-        // 4. Professional Text-First Layout (Captions at lower third with dark gradient scrim)
+        // 4. Professional Text-First Layout (Captions at lower third with dark gradient scrim & frosted card)
         drawTextFirstLayout(canvas, slide, contentWidth, marginX, animProgress)
 
         // 5. Clean Watermark in bottom-right corner
-        val wmPaint = Paint().apply {
-            color = AndroidColor.WHITE
-            alpha = 128
-            textSize = 24f
-            textAlign = Paint.Align.RIGHT
-            isAntiAlias = true
-            setShadowLayer(4f, 0f, 1f, AndroidColor.BLACK)
-        }
         canvas.drawText("ReelCraft", (WIDTH - 40).toFloat(), (HEIGHT - 40).toFloat(), wmPaint)
 
         canvas.restore()
@@ -140,12 +160,7 @@ class VideoRenderer(private val context: Context) {
     ) {
         val textToDraw = if (slide.voiceText.isNotBlank()) slide.voiceText else slide.body
 
-        // Bottom gradient scrim behind text for flawless readability
-        val scrimPaint = Paint().apply {
-            shader = LinearGradient(0f, HEIGHT * 0.60f, 0f, HEIGHT.toFloat(), intArrayOf(AndroidColor.TRANSPARENT, AndroidColor.parseColor("#CC000000")), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
-            style = Paint.Style.FILL
-            isAntiAlias = true
-        }
+        // Bottom gradient scrim
         canvas.drawRect(0f, HEIGHT * 0.60f, WIDTH.toFloat(), HEIGHT.toFloat(), scrimPaint)
 
         val words = textToDraw.split(" ")
@@ -153,20 +168,14 @@ class VideoRenderer(private val context: Context) {
         val visibleWords = words.take(visibleWordCount)
         val partialText = visibleWords.joinToString(" ")
 
-        val textPaint = TextPaint().apply {
-            color = AndroidColor.WHITE
-            textSize = 92f // High definition 1080p bold sans-serif
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            isAntiAlias = true
-            setShadowLayer(16f, 0f, 4f, AndroidColor.BLACK)
-        }
-
         val layout = StaticLayout.Builder.obtain(partialText, 0, partialText.length, textPaint, contentWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .build()
 
         canvas.save()
-        val textY = HEIGHT * 0.68f // Lower third position for professional look
+        val textY = HEIGHT * 0.68f
+        // Draw soft rounded shadow card behind captions for high readability
+        canvas.drawRoundRect(RectF(-20f, -20f, contentWidth + 20f, layout.height + 40f), 32f, 32f, shadowCardPaint)
         canvas.translate(marginX.toFloat(), textY)
         layout.draw(canvas)
         canvas.restore()
