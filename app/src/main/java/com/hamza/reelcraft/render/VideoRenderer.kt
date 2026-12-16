@@ -203,6 +203,7 @@ class VideoRenderer(private val context: Context) {
         var codec: MediaCodec? = null
         var muxer: MediaMuxer? = null
         var inputSurface: android.view.Surface? = null
+        var muxerStarted = false
 
         try {
             codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
@@ -212,7 +213,6 @@ class VideoRenderer(private val context: Context) {
 
             muxer = MediaMuxer(outputFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             var trackIndex = -1
-            var muxerStarted = false
 
             val bufferInfo = MediaCodec.BufferInfo()
             val slideDurationMs = 3000L
@@ -296,19 +296,39 @@ class VideoRenderer(private val context: Context) {
             Log.i(TAG, "PERFORMANCE: Average frame render time = $avgFrameTimeMs ms per frame ($frameCount frames total)")
 
             drainEncoder(true)
-            saveVideoToMediaStore(outputFile)
+            if (muxerStarted) {
+                muxer?.stop()
+                muxerStarted = false
+            }
+            muxer?.release()
+            muxer = null
 
-            return outputFile
+            if (outputFile.exists() && outputFile.length() > 1024) {
+                saveVideoToMediaStore(outputFile)
+                return outputFile
+            } else {
+                Log.e(TAG, "Rendered MP4 file is empty or missing")
+                return null
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error rendering video", e)
             return null
+        } finally {
+            try {
+                inputSurface?.release()
+            } catch (_: Exception) {}
+            try {
+                codec?.stop()
+                codec?.release()
+            } catch (_: Exception) {}
+            try {
+                if (muxerStarted) {
+                    muxer?.stop()
+                }
+                muxer?.release()
+            } catch (_: Exception) {}
         }
-
-
-
-
-
-}
+    }
 
     private fun saveVideoToMediaStore(videoFile: File): Boolean {
         val values = ContentValues().apply {
