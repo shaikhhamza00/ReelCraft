@@ -68,7 +68,7 @@ object SceneRenderer {
             val shiftY = cos(timeSec * 0.3f) * layer.parallaxSpeed * 5f * spec.intensity
             canvas.translate(shiftX, shiftY)
 
-            drawLayer(canvas, layer, timeSec)
+            drawLayer(canvas, layer, timeSec, spec)
             canvas.restore()
         }
 
@@ -81,7 +81,7 @@ object SceneRenderer {
         canvas.restore()
     }
 
-    private fun drawLayer(canvas: Canvas, layer: LayerConfig, timeSec: Float) {
+    private fun drawLayer(canvas: Canvas, layer: LayerConfig, timeSec: Float, spec: SceneSpec) {
         val colors = if (layer.colors.isNotEmpty()) layer.colors else listOf(AndroidColor.parseColor("#090D16"), AndroidColor.parseColor("#1B2A4A"))
 
         when (layer.type) {
@@ -187,19 +187,35 @@ object SceneRenderer {
             LayerType.CITY_SILHOUETTE -> {
                 val buildingPaint = Paint().apply { color = colors.getOrElse(0) { AndroidColor.parseColor("#0F172A") }; isAntiAlias = true }
                 val windowPaint = Paint().apply { color = AndroidColor.parseColor("#FDE047"); isAntiAlias = true }
-                val buildingWidths = listOf(90f, 70f, 110f, 80f, 100f, 85f, 95f)
-                val buildingHeights = listOf(350f, 450f, 300f, 500f, 400f, 480f, 380f)
-                var currentX = 0f
-                for (i in buildingWidths.indices) {
-                    val w = buildingWidths[i]
-                    val h = buildingHeights[i] * layer.intensity
-                    val y = HEIGHT - h
-                    canvas.drawRect(currentX, y, currentX + w, HEIGHT.toFloat(), buildingPaint)
-                    if (i % 2 == 0) {
-                        canvas.drawRect(currentX + 15f, y + 30f, currentX + 35f, y + 60f, windowPaint)
-                        canvas.drawRect(currentX + 45f, y + 90f, currentX + 65f, y + 120f, windowPaint)
+                
+                if (spec.name.lowercase().contains("haveli") || spec.name.lowercase().contains("horror") || spec.name.lowercase().contains("fear")) {
+                    val haveliPaint = Paint().apply { color = AndroidColor.parseColor("#110C1D"); isAntiAlias = true }
+                    canvas.drawRect(0f, HEIGHT * 0.55f, WIDTH.toFloat(), HEIGHT.toFloat(), haveliPaint)
+                    val archPath = Path().apply {
+                        moveTo(80f, HEIGHT.toFloat())
+                        lineTo(80f, HEIGHT * 0.42f)
+                        quadTo(200f, HEIGHT * 0.2f, 320f, HEIGHT * 0.42f)
+                        lineTo(320f, HEIGHT.toFloat())
+                        close()
                     }
-                    currentX += w
+                    val archPaint = Paint().apply { color = AndroidColor.parseColor("#08040C"); isAntiAlias = true }
+                    canvas.drawPath(archPath, archPaint)
+                    canvas.drawRect(180f, HEIGHT * 0.58f, 220f, HEIGHT * 0.72f, windowPaint)
+                } else {
+                    val buildingWidths = listOf(90f, 70f, 110f, 80f, 100f, 85f, 95f)
+                    val buildingHeights = listOf(350f, 450f, 300f, 500f, 400f, 480f, 380f)
+                    var currentX = 0f
+                    for (i in buildingWidths.indices) {
+                        val w = buildingWidths[i]
+                        val h = buildingHeights[i] * layer.intensity
+                        val y = HEIGHT - h
+                        canvas.drawRect(currentX, y, currentX + w, HEIGHT.toFloat(), buildingPaint)
+                        if (i % 2 == 0) {
+                            canvas.drawRect(currentX + 15f, y + 30f, currentX + 35f, y + 60f, windowPaint)
+                            canvas.drawRect(currentX + 45f, y + 90f, currentX + 65f, y + 120f, windowPaint)
+                        }
+                        currentX += w
+                    }
                 }
             }
             LayerType.MOSQUE_SILHOUETTE -> {
