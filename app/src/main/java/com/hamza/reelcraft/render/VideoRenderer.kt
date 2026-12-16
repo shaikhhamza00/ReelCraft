@@ -31,10 +31,10 @@ class VideoRenderer(private val context: Context) {
 
     companion object {
         private const val TAG = "VideoRenderer"
-        private const val WIDTH = 1080
-        private const val HEIGHT = 1920
+        private const val WIDTH = 720
+        private const val HEIGHT = 1280
         private const val FPS = 30
-        private const val BIT_RATE = 6_000_000
+        private const val BIT_RATE = 3_000_000
 
         // Reusable Paints for zero-allocation frame rendering performance
         private val flashPaint = Paint().apply { color = AndroidColor.WHITE; style = Paint.Style.FILL }
