@@ -64,8 +64,8 @@ object SceneRenderer {
 
         for (layer in sortedLayers) {
             canvas.save()
-            val shiftX = sin(timeSec * 0.5f) * layer.parallaxSpeed * 10f * spec.intensity
-            val shiftY = cos(timeSec * 0.3f) * layer.parallaxSpeed * 5f * spec.intensity
+            val shiftX = (sin(timeSec * 0.5f) * layer.parallaxSpeed * 5f * spec.intensity).coerceIn(-15f, 15f)
+            val shiftY = (cos(timeSec * 0.3f) * layer.parallaxSpeed * 3f * spec.intensity).coerceIn(-10f, 10f)
             canvas.translate(shiftX, shiftY)
 
             drawLayer(canvas, layer, timeSec, spec)
