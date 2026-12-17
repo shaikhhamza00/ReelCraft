@@ -9,12 +9,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.hamza.reelcraft.audio.AacEncoder
 import com.hamza.reelcraft.audio.AudioPipeline
+import com.hamza.reelcraft.audio.EncodedAudio
+import com.hamza.reelcraft.util.CharacterSegmenter
 import com.hamza.reelcraft.data.AiGenerator
 import com.hamza.reelcraft.data.GenerationResult
 import com.hamza.reelcraft.data.ModelProbeResult
 import com.hamza.reelcraft.data.QuickTestResult
 import com.hamza.reelcraft.data.SecurePreferences
+import com.hamza.reelcraft.data.SlideImageFetcher
 import com.hamza.reelcraft.model.SlideData
 import com.hamza.reelcraft.model.Theme
 import com.hamza.reelcraft.render.VideoRenderer
@@ -180,6 +184,41 @@ class ReelViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Fits slide durations to the voiceover and encodes it to AAC; audio is null if TTS gave nothing. */
+    private suspend fun prepareVoiceover(context: Context): Pair<List<SlideData>, EncodedAudio?> {
+        val audioPipeline = AudioPipeline(context)
+        try {
+            val prepared = audioPipeline.prepareAudioForSlides(slides, selectedLanguage)
+            val audio = AacEncoder.encodeTimeline(prepared.clips, prepared.slides.map { it.durationMs })
+            if (audio == null) Log.w("ReelViewModel", "No voiceover track; exporting silent video")
+            return prepared.slides to audio
+        } finally {
+            audioPipeline.shutdown()
+        }
+    }
+
+    /** One topic-related background picture per slide (null where none was found). */
+    private fun fetchSlidePhotos(forSlides: List<SlideData>): List<Bitmap?> {
+        val fetcher = SlideImageFetcher(selectedApiKey, topicText.ifBlank { selectedNiche })
+        val photos = fetcher.fetchAll(forSlides) { exportStatus = it }
+        Log.i("ReelViewModel", "Background photos found for ${photos.count { it != null }}/${forSlides.size} slides")
+        return photos
+    }
+
+    /** The user's mascot, else a bundled one with its background removed. */
+    private fun loadMascot(context: Context): Bitmap? {
+        mascotBitmap?.let { return it }
+        for (path in listOf("mascot/robocat/idle.png", "mascot/pigeon/idle.jpeg")) {
+            try {
+                val raw = context.assets.open(path).use { BitmapFactory.decodeStream(it) } ?: continue
+                return CharacterSegmenter.processBitmap(raw)
+            } catch (_: Exception) {
+                // try the next bundled mascot
+            }
+        }
+        return null
+    }
+
     /**
      * Generates 6 different video style variations for the same topic
      */
@@ -187,33 +226,24 @@ class ReelViewModel(application: Application) : AndroidViewModel(application) {
         isGenerating = true
         exportStatus = "Rendering 6 cinematic style variations..."
         viewModelScope.launch(Dispatchers.IO) {
-            val audioPipeline = AudioPipeline(context)
-            val audioPreparedSlides = audioPipeline.prepareAudioForSlides(slides, selectedLanguage)
-            val updatedSlides = audioPreparedSlides.map { it.first }
-
-            val effectiveMascot = mascotBitmap ?: try {
-                val isStream = context.assets.open("mascot/robocat/idle.png")
-                val raw = BitmapFactory.decodeStream(isStream)
-                isStream.close()
-                com.hamza.reelcraft.util.CharacterSegmenter.processBitmap(raw)
-            } catch (_: Exception) {
-                try {
-                    val isStream2 = context.assets.open("mascot/pigeon/idle.jpeg")
-                    val raw2 = BitmapFactory.decodeStream(isStream2)
-                    isStream2.close()
-                    com.hamza.reelcraft.util.CharacterSegmenter.processBitmap(raw2)
-                } catch (_: Exception) {
-                    null
-                }
-            }
+            val (updatedSlides, audio) = prepareVoiceover(context)
+            val photos = fetchSlidePhotos(updatedSlides)
+            exportStatus = "Video render ho rahi hai..."
+            val effectiveMascot = loadMascot(context)
 
             val renderer = VideoRenderer(context)
             val map = mutableMapOf<String, File?>()
             for (theme in Theme.allThemes) {
-                val file = renderer.renderProjectToMp4(updatedSlides, theme, "preview_${theme.name.lowercase()}_${System.currentTimeMillis()}.mp4", mascotBitmap = effectiveMascot)
-                map[theme.name] = file
+                map[theme.name] = renderer.renderProjectToMp4(
+                    updatedSlides,
+                    theme,
+                    "preview_${theme.name.lowercase()}_${System.currentTimeMillis()}.mp4",
+                    mascotBitmap = effectiveMascot,
+                    audio = audio,
+                    saveToGallery = false,
+                    photos = photos,
+                )
             }
-            audioPipeline.shutdown()
 
             withContext(Dispatchers.Main) {
                 isGenerating = false
@@ -229,31 +259,15 @@ class ReelViewModel(application: Application) : AndroidViewModel(application) {
         exportStatus = "Synthesizing voiceover & rendering..."
         viewModelScope.launch(Dispatchers.IO) {
             val startTime = System.currentTimeMillis()
-            val audioPipeline = AudioPipeline(context)
-            val audioPreparedSlides = audioPipeline.prepareAudioForSlides(slides, selectedLanguage)
-            val updatedSlides = audioPreparedSlides.map { it.first }
-
-            val effectiveMascot = mascotBitmap ?: try {
-                val isStream = context.assets.open("mascot/robocat/idle.png")
-                val raw = BitmapFactory.decodeStream(isStream)
-                isStream.close()
-                com.hamza.reelcraft.util.CharacterSegmenter.processBitmap(raw)
-            } catch (_: Exception) {
-                try {
-                    val isStream2 = context.assets.open("mascot/pigeon/idle.jpeg")
-                    val raw2 = BitmapFactory.decodeStream(isStream2)
-                    isStream2.close()
-                    com.hamza.reelcraft.util.CharacterSegmenter.processBitmap(raw2)
-                } catch (_: Exception) {
-                    null
-                }
-            }
+            val (updatedSlides, audio) = prepareVoiceover(context)
+            val photos = fetchSlidePhotos(updatedSlides)
+            exportStatus = "Video render ho rahi hai..."
+            val effectiveMascot = loadMascot(context)
 
             val renderer = VideoRenderer(context)
             val theme = Theme.fromName(selectedThemeName)
-            val file = renderer.renderProjectToMp4(updatedSlides, theme, mascotBitmap = effectiveMascot)
-            
-            audioPipeline.shutdown()
+            val file = renderer.renderProjectToMp4(updatedSlides, theme, mascotBitmap = effectiveMascot, audio = audio, photos = photos)
+
             val totalTime = System.currentTimeMillis() - startTime
             Log.i("ReelViewModel", "PERFORMANCE: Total audio + video render time = $totalTime ms")
 
@@ -261,7 +275,11 @@ class ReelViewModel(application: Application) : AndroidViewModel(application) {
                 isGenerating = false
                 slides = updatedSlides
                 exportedVideoFile = file
-                exportStatus = if (file != null) "Exported with Voiceover successfully!" else "Export failed."
+                exportStatus = when {
+                    file == null -> "Export failed."
+                    audio == null -> "Exported (voiceover nahi bani — TTS language check karein)"
+                    else -> "Exported with Voiceover successfully!"
+                }
                 onComplete(file)
             }
         }

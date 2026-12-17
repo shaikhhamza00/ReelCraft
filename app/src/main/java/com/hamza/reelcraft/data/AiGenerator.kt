@@ -128,6 +128,9 @@ object AiGenerator {
                    "weather":"CLEAR|CLOUDY|RAIN|STORM|FOG|SNOW|DUST",
                    "mood":"FEAR|JOY|SADNESS|SUSPENSE|ENERGY|CALM",
                    "visualSubject":"exact topic-relevant subject",
+                   "imagePrompt":"ENGLISH, 25-45 words: photorealistic vertical 9:16 cinematic shot of the exact subject of THIS slide, its setting, lighting and mood. No text, letters, logos or watermarks in the image.",
+                   "searchKeywords":"ENGLISH, 2 to 4 words naming the main real-world subject of this slide, for a stock photo search",
+                   "accentColorHex":"#hex bright color for highlighted caption words",
                    "supportingObjects":["obj1","obj2"],
                    "subjectAppearance":"detailed description of subject appearance",
                    "environment":"background and atmosphere description",
@@ -271,6 +274,8 @@ object AiGenerator {
                         val mood = sObj.optString("mood", "CALM")
 
                         val visualSubject = sObj.optString("visualSubject", "")
+                        val imagePrompt = sObj.optString("imagePrompt", "")
+                        val searchKeywords = sObj.optString("searchKeywords", "")
                         val subjectAppearance = sObj.optString("subjectAppearance", "")
                         val environment = sObj.optString("environment", "")
                         val action = sObj.optString("action", "")
@@ -353,6 +358,8 @@ object AiGenerator {
                                 accentColor = accentColorHex,
                                 actionType = actionType,
                                 objectTag = objectTag,
+                                imagePrompt = imagePrompt,
+                                searchQuery = searchKeywords,
                                 seed = projectSeed + i
                             )
                         )

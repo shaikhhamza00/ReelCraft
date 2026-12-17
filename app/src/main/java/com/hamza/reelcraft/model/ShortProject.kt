@@ -24,6 +24,8 @@ data class SlideData(
     val voiceStyle: String = "CALM_NARRATOR", // WHISPER_SLOW, ENERGETIC, CALM_NARRATOR, SUSPENSE, SOFT_EMOTIONAL, SERENE_MALE
     val actionType: String = "NONE",
     val objectTag: String = "NONE",
+    val imagePrompt: String = "", // English prompt for an AI background image
+    val searchQuery: String = "", // English keywords for a photo search fallback
     val seed: Long = System.currentTimeMillis()
 ) {
     companion object {

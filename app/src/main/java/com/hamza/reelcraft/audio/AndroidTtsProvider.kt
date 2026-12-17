@@ -83,30 +83,29 @@ class AndroidTtsProvider(private val context: Context) : VoiceProvider {
         }
 
         return suspendCancellableCoroutine { continuation ->
-            val utteranceId = "tts_${System.currentTimeMillis()}"
-            
-            // Set synthesis callback if needed or use synthesizeToFile
-            val result = tts?.synthesizeToFile(text, null, outputFile, utteranceId)
-            
-            // In modern Android, synthesizeToFile is asynchronous or synchronous depending on engine.
-            // We can check if file exists and has size after a short delay or via UtteranceProgressListener.
+            val utteranceId = "tts_${System.nanoTime()}"
+            val resumed = java.util.concurrent.atomic.AtomicBoolean(false)
+            fun finish(ok: Boolean) {
+                if (resumed.compareAndSet(false, true)) continuation.resume(ok)
+            }
+
+            // Listener must be in place before synthesis starts, or a fast engine can finish unseen.
             tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
                 override fun onDone(id: String?) {
-                    if (id == utteranceId && outputFile.exists() && outputFile.length() > 0) {
-                        continuation.resume(true)
-                    } else {
-                        continuation.resume(false)
-                    }
+                    if (id == utteranceId) finish(outputFile.exists() && outputFile.length() > 0)
                 }
+                @Deprecated("Deprecated in Java")
                 override fun onError(id: String?) {
-                    continuation.resume(false)
+                    if (id == utteranceId) finish(false)
+                }
+                override fun onError(id: String?, errorCode: Int) {
+                    if (id == utteranceId) finish(false)
                 }
             })
 
-            if (result != TextToSpeech.SUCCESS) {
-                continuation.resume(false)
-            }
+            val result = tts?.synthesizeToFile(text, null, outputFile, utteranceId)
+            if (result != TextToSpeech.SUCCESS) finish(false)
         }
     }
 
